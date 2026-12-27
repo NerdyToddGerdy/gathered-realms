@@ -1,5 +1,5 @@
 import math, random, heapq, json
-import data1, data2, data3, data4, greenwold as gw, files
+import data1, data2, data3, data4, greenwold as gw, files, campaigns
 D=36
 up=lambda pts:[(a,b+D) for a,b in pts]
 random.seed(11)
@@ -242,6 +242,7 @@ G,I=data4.G,data4.I
 sh=lambda k:(k[0]+OFF,k[1])
 ter={**{(c,r):'~' for r in range(H) for c in range(W)},**{sh(k):t for k,t in ter.items()}}
 place={i:sh(k) for i,k in place.items()}
+place['drownedisle']=(197,56)          # fifty miles off Elvesport: two hexes. Set here so the older map's layout doesn't shift
 rivers=[[sh(k) for k in p] for p in rivers];rset={sh(k) for k in rset}
 roads=[[sh(k) for k in p] for p in roads];roadset={sh(k) for k in roadset}
 king=[sh(k) for k in king];KS={(sh(a),sh(b)) for a,b in KS}
@@ -364,6 +365,8 @@ comps={}
 for a in SET: comps.setdefault(fd(a),[]).append(a)
 print('road networks with the west',len(comps),[c[:3] for c in comps.values()])
 
+# places whose text gives a distance have to match the scale: one hex is about a day on foot, 24 miles
+for a,b,n in [('archedsky','grayhaven',2),('mysteries','fairhaven',2),('drownedisle','elvesport',2)]: assert dist(P(a),P(b))<=n,(a,b,dist(P(a),P(b)))
 # split roads into unique segments
 seg=set()
 for p in roads:
@@ -383,6 +386,17 @@ while left:
         if not n:break
         l.append(n[0]);take(b,n[0]);b=n[0]
     lines.append(l)
+# the Far North runs along the whole top edge. It only fills open water, after everything else is laid out and with
+# its own noise, so it moves nothing. Places that need the sea, and river mouths, keep their water.
+keep=random.getstate(),dict(_g);random.seed(31);_g.clear()
+wet={k for s in sites if s['terr'] in('coast','sea','islet') and place[s['id']][1]<20 for n in [2 if s['terr']=='coast' else 4] for k in ter if dist(k,place[s['id']])<=n}
+wet|={k for p in rivers for e in (p[0],p[-1]) if ter[e]=='~' for k in [e]+nb(*e)}
+north={}
+for k in sorted(k for k in ter if ter[k]=='~' and k[1]<12 and k not in wet):
+    c,r=k;x=c+.5*(r&1);e=6.2+(fb(x,r,1,.09)-.5)*9+(fb(x,r,2,.4)-.5)*4;n=fb(x,r,7,.3)
+    if r<e: north[k]='m' if n>.66 and 1<r<e-1.5 else 't' if r>e-1.6 and n<.5 else 'h' if r>e-1.6 and n>.6 else 'n'
+ter.update({k:t for k,t in north.items() if k[1]<2 or any(x in north or ter[x]!='~' for x in nb(*k))})
+_g.clear();random.setstate(keep[0]);_g.update(keep[1])
 # shallow water
 for k in list(ter):
     if ter[k]=='~' and any(ter[x] not in '~s' for x in nb(*k)): ter[k]='s'
@@ -410,7 +424,7 @@ for s in sites:
     for x in data2.X+data3.X+data4.X:
         if x['host']==s['id']: o['s'].insert([q['title'] for q in data3.X+data4.X if q['host']==x['host'] and q['first']].index(x['title']) if x.get('first') else 99,dict(t=x['title'],b=x['book'],p=x['page'],lv=x['lv'],lr=rng(x['lv']),say=x['say'],gm=x['gm'])); o['l']+= [q for q in x['links'] if q not in o['l']]
     out.append(o)
-M=dict(w=W,h=H,t=[''.join(ter[c,r] for c in range(W)) for r in range(H)],rivers=[[list(k) for k in p] for p in rivers],roads=[[list(k) for k in p] for p in lines],king=[list(k) for k in king],sites=out,books=data4.BOOK,files=files.FILES)
+M=dict(w=W,h=H,t=[''.join(ter[c,r] for c in range(W)) for r in range(H)],rivers=[[list(k) for k in p] for p in rivers],roads=[[list(k) for k in p] for p in lines],king=[list(k) for k in king],sites=out,books=data4.BOOK,files=files.FILES,camps=campaigns.L)
 
 # difficulty ratings
 import ratings
@@ -424,11 +438,14 @@ import re
 for s in M['sites']:
     for a in s['s']:
         a['i'] = f"{s['id']}.{a['b']}{a['p']}"
+fin={a['i'] for s in M['sites'] for a in s['s'] if a.get('d')}
+lost=[i for c in campaigns.L for l in c['s'] for i in l if i not in fin]
+assert not lost,('campaigns.py names stories that are missing or cannot be finished',lost)
 
 # the players' copy: no GM text, books, pages, levels or links between stories
 P = json.loads(json.dumps(M))
 P['players'] = 1
-del P['books'], P['files']
+del P['books'], P['files'], P['camps']
 for s in P['sites']:
     s['l'] = []
     for a in s['s']:

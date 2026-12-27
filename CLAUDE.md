@@ -34,6 +34,7 @@ There is no unit test suite, linter, package manager or CI. After a change, rebu
 - Coordinates are only a target. Each site goes to the nearest hex that suits its `terr` and spacing (settlements at least 4 hexes apart, anything else 2). The build prints `moved ...` when a site lands more than 3 away, and exits with `cannot place <id>` if nothing fits.
 - The build has two halves. The older, eastern map is laid out first in its own 128-column coordinates; then everything is shifted right by `data4.OFF` columns and the west is added with its own seed (`random.seed(23)`). Changing `data4.S` therefore can't move anything placed by the first half.
 - The halves were joined by filling the water between them (`SEAM` in `build.py`, with its own seed). The four older places in `data4.SHORE` need the sea, so the build moves them to the south coast and redraws their roads. Two older rivers are carried on to the sea at Knave Hill.
+- The snow along the top edge is added after everything else is laid out, with its own seed, and only fills water, so it moves nothing.
 - Each half shares one RNG (`random.seed(11)` for the older map). Adding or reordering sites, or adding any `random` call, can shift other sites, rivers and roads, so expect map changes beyond the site you edited.
 - Rivers are routed through specific place IDs in the `chain(...)` calls, so renaming or removing a place can break the build.
 
@@ -52,6 +53,8 @@ Story IDs are `<place id>.<book code><page>`, with `.<n>` appended for the nth l
 
 ### Things to keep in sync
 
+- `campaigns.py` lists story IDs in play order. The build stops if one is missing or can't be finished.
+- One hex is a day on foot, 24 miles, and the map shows a scale. If a story gives a distance, its place should match; `build.py` asserts the three that do so closely.
 - New book code: add its PDF's file name to `files.py` (the build stops without it) and its title to `BOOK` in `page.html`, or in `data4.py` for sources used there.
 - Region labels (`AREA` in `page.html`) use finished-map columns, so they move if `OFF` changes.
 - Stories from `P2` also need a battle map page in `MAPS`.

@@ -16,7 +16,19 @@ with P() as p:
         g.select_option('#lv','2');g.evaluate("jobs.scrollIntoView()");shot('c')
         g.locator('.ck').first.click();g.click('#listBtn');print(g.inner_text('#cnt'),g.locator('#bk').count());shot('e')
         g.select_option('#vw','');print(g.inner_text('#cnt'),g.locator('#bk').count(),'pl hidden',g.locator('#pl').is_hidden())
-        g.goto(U+'index.html#halfstead');shot('d');print('players',info(),g.locator('#vw,#pl').count(),'done',g.locator('.done').count(),g.input_value('#lv'))
+        g.goto(U+'index.html#halfstead');shot('d');print('players',info(),g.locator('#vw,#pl,#cpBtn').count(),'done',g.locator('.done').count(),g.input_value('#lv'))
+        # campaigns: open each one, finish its first stop, and check the lists, the map button and the reload
+        g.goto(U+'gm.html');g.click('#cpBtn');ids=g.evaluate("[...document.querySelectorAll('[data-camp]')].map(x=>x.dataset.camp)");bad=0
+        for i in ids:
+            g.click(f'[data-camp={i}]');n=g.locator('.job').count();first=g.locator('.ck').first
+            if first.get_attribute('aria-checked')=='false':first.click()
+            if n<3 or not g.locator('.job.done').count() or g.locator('.next').count()<1 or g.evaluate("/undefined|NaN|null/.test(body.innerText)"):bad+=1
+            if i=='sg':shot('f')
+            g.click('[data-camps]')
+        g.click('[data-camp=dp]')
+        while g.locator('.ck[aria-checked=false]').count():g.locator('.ck[aria-checked=false]').first.click()
+        g.click('[data-camps]');fin=g.inner_text('#body');g.click('#x');g.reload();g.wait_for_timeout(300);kept=g.inner_text('#clr');shot('g');g.click('#clr')
+        print('campaigns',len(ids),'bad',bad,'finished group','Finished\n' in fin,kept,'hidden',g.locator('#clr').is_hidden(),'ov',info()['ov'])
         for f in('gm.html','index.html'):
             for v in(('1','') if f[0]=='g' else ('',)):
                 g.goto(U+f);
