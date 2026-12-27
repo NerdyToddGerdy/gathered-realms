@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Gathered Realms</title>
+<meta name="description" content="A clickable fantasy hex map for 5e game masters: 261 places and 298 stories joined by roads and rivers.">
+<meta property="og:title" content="The Gathered Realms">
+<meta property="og:description" content="A clickable fantasy hex map for 5e game masters: 261 places and 298 stories joined by roads and rivers.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1l13 7.5v15L16 31 3 23.500V8.500z' fill='%230b4258'/%3E%3Cpath d='M16 8l6 8-6 8-6-8z' fill='%23fcfdf9'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fcfdf9,#0c2a37);--ink:light-dark(#122f39,#eef5ee);--dim:light-dark(#4c666c,#a9c3c4);--line:light-dark(#d3ded8,#27505f);--soft:light-dark(#e9f1ea,#143a49);--hot:light-dark(#b23a14,#ff8f66);--gm:light-dark(#3a2146,#2a1a38);--gmink:#f4e9fb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0b4258;color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #ffb84d;outline-offset:2px}
+h1,h2,h3{font-family:"Grenze Gotisch",Georgia,serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#map.drag{cursor:grabbing}
+header{position:fixed;top:0;left:0;right:0;display:flex;align-items:flex-start;gap:8px;padding:12px 12px 34px;pointer-events:none;background:linear-gradient(#0b4258e6,#0b425800)}
+header>*{pointer-events:auto}
+h1{color:#fff;font-size:32px;margin-right:auto;pointer-events:none;text-shadow:0 0 3px #0b4258,0 0 10px #0b4258,0 2px 14px #0b4258}
+.pill{min-height:44px;border:0;border-radius:10px;padding:0 14px;background:var(--bg);font-weight:700;white-space:nowrap;flex:none;box-shadow:0 2px 10px #0006}
+.pill[aria-pressed=true]{background:var(--gm);color:var(--gmink)}
+#zoom{position:fixed;left:12px;bottom:max(14px,env(safe-area-inset-bottom));display:grid;gap:8px}
+#zoom button{width:44px;height:44px;padding:0;font-size:22px}
+#clr{position:fixed;left:68px;bottom:max(14px,env(safe-area-inset-bottom));color:var(--hot)}
+#mini{position:fixed;right:12px;bottom:max(14px,env(safe-area-inset-bottom));width:168px;height:112px;border:3px solid var(--bg);border-radius:10px;cursor:pointer;box-shadow:0 2px 10px #0006}
+#hint{position:fixed;left:68px;right:190px;bottom:18px;width:fit-content;margin:0;color:#fff;font-weight:500;background:#0b4258e6;border-radius:10px;padding:6px 12px;pointer-events:none}
+</style>
+<canvas id="map" tabindex="0" aria-label="Hex map of the Gathered Realms. Arrow keys move between hexes, plus and minus zoom. Use Places for a list."></canvas>
+<header><h1>The Gathered Realms</h1>
+<button class="pill" id="gmBtn" aria-pressed="true">GM notes</button>
+<button class="pill" id="listBtn">Places</button></header>
+<div id="zoom"><button class="pill" id="zin" aria-label="Zoom in">+</button><button class="pill" id="zout" aria-label="Zoom out">−</button></div>
+<canvas id="mini" width="336" height="224" role="img" aria-label="Small world map. Tap to jump."></canvas>
+<p id="hint">Tap any hex for its story.</p>
+<button class="pill" id="clr" hidden></button>
+
+<style>
+#panel{position:fixed;background:var(--bg);box-shadow:0 0 30px #0008;display:flex;flex-direction:column}
+#body{overflow-y:auto;padding:4px 20px 28px;overscroll-behavior:contain}
+#bar{display:flex;align-items:flex-start;gap:12px;padding:16px 12px 8px 20px}
+#bar h2{font-size:34px;flex:1;overflow-wrap:anywhere}
+#x{width:44px;height:44px;border:0;border-radius:10px;background:var(--soft);font-size:22px;line-height:1;flex:none}
+@media(max-width:799px){#panel{left:0;right:0;bottom:0;max-height:62dvh;border-radius:18px 18px 0 0}#bar h2{font-size:30px}h1{font-size:26px}}
+@media(min-width:800px){#panel{top:72px;right:12px;bottom:12px;width:410px;border-radius:14px}}
+.meta{color:var(--dim);margin:0 0 12px}
+#body h3{font-size:24px;margin:22px 0 4px}
+#body p{margin:0 0 12px}
+.lv{display:inline-block;background:var(--ink);color:var(--bg);font-weight:700;border-radius:6px;padding:0 9px;margin-bottom:8px}
+.gm{background:var(--gm);color:var(--gmink);border-radius:10px;padding:12px 16px}
+.gm b{display:block}
+.src{color:var(--dim);font-size:15px}
+#body ul{padding-left:20px;margin:6px 0 12px}#body li{margin-bottom:8px}
+.go{display:grid;gap:6px;margin:6px 0 14px}
+.go button,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 14px;border:0;border-radius:9px;background:var(--soft);text-align:left;font-weight:700}
+.go span,.row span{font-weight:400;color:var(--dim);font-size:15px;text-align:right;flex:none}
+.row span{max-width:46%}
+.act{min-height:44px;border:2px solid var(--ink);background:none;border-radius:9px;padding:0 16px;font-weight:700}
+.act[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#find{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+#find input{grid-column:1/-1}
+#find label{font-size:14px;color:var(--dim)}
+#find input,#find select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--soft);padding:0 12px;font-size:16px}
+</style>
+<aside id="panel" aria-live="polite" hidden>
+<div id="bar"><h2 id="ttl" tabindex="-1"></h2><button id="x" aria-label="Close">×</button></div>
+<div id="body"></div>
+</aside>
+
+<script>
+{
+const M=/*DATA*/;
+const BOOK={FT:'Fantasy Towns',TG:"The Game Master's Terrain Guide",IU:'Into the Unknown',FG:'Fungus God from Outer Space',FW:'Fires of War',P2:'Prepared 2',EN:'An Enigma Lost in a Maze',SR:'Northlands Saga: Spring Rites',OS:'The Fate of Chentoufi',TW:'12 Peculiar Towers',HR:'Heresy of Rot',GS:'Garden of Statuary',TL:'Tome of Beasts 3 Lairs',TQ:'Tome of Quests',R3:'Rule of Three',PV:'Path of the Vanished',KR:'The King’s Road',P1:'Prepared!',PG:'Player’s Guide to the Northlands',SI:'Northlands Saga: Spears in the Ice',O1:'The Eye of Chentoufi',O2:'The Heart of Chentoufi',LD:'Lake of Dust',OB:'Out of the Box'};
+const KIND={city:'City',town:'Town',hall:'Keep or hall',tower:'Tower',dungeon:'Dungeon',ruin:'Ruin',lair:'Lair',camp:'Outpost',ship:'At sea or on the shore',shrine:'Sacred place',wild:'Wild place'};
+// name, fill, two shades, description
+const TER={
+'~':['Deep sea','#0e4a63','Nothing but swell and sky. Out here the weather decides what kind of day it is.'],
+s:['Coastal water','#1d7088','Shoals, gulls and the odd fishing boat, with land always in view.'],
+p:['Grassland','#93b955','Open country with good footing. You can be seen from miles away, and so can they.'],
+g:['The Tall Grass','#cbb551','Prairie grass up to the saddle, flattened here and there by bison or by riders.'],
+f:['Forest','#4c8c48','Old trees and short sight lines. Sounds carry strangely and trails fork without warning.'],
+d:['Blackened wood','#33443a','Dark trunks, foul water, uneasy sleep. Something is wrong with this wood.'],
+j:['Jungle','#23774d','A roof of leaves, sudden downpours, and ground that hides pits and older things.'],
+h:['Hills','#b3a45c','Long climbs and good lookouts. Smoke on the next ridge might be shepherds.'],
+m:['Mountains','#8b8391','Slow, cold going with a drop on one side. From the top you can see half the realm.'],
+n:['Snowfield','#edf4f7','Deep drifts and a bitter wind. Tracks last until the next gust.'],
+t:['Tundra','#bccab6','Thin moss over frozen ground, with reindeer paths and very little shelter.'],
+w:['Wetland','#5f8268','Ground that looks solid until you trust it. Wade, pole a flat boat, or go round.'],
+e:['Desert','#ebca7f','Heat by day, cold by night, and water worth more than coin.'],
+k:['Burned country','#94705c','Razed fields and the black shells of villages. The war has been through here.'],
+l:['Lake','#43a5c5','Still, deep water, with mist on it at dawn.'],
+a:['Salt flat','#e8e2d6','White crust over brine, blinding at noon. Pools here can be twelve feet deep and miles long.'],
+v:['Volcano','#a8432d','Warm ground, a smell of sulfur, and a tremble underfoot now and then.']};
+const SKY={cold:['Clear and bitter','Low cloud','Hard wind','Sleet','Steady snow','Blizzard by nightfall'],hot:['Relentless sun','A dry wind','Haze on the horizon','Heat that slows every step','A sudden thunderstorm','A wall of dust, coming closer'],wet:['Thick fog at dawn','Mist all day','Warm rain','Thunder in the distance','A brief sunshower','Heavy, windless air'],mild:['Sunny','Broken cloud','Gray and still','Windy','Rain','A thunderstorm in the afternoon']};
+const MEET={
+calm:['A burned wagon, still warm','An injured dwarf who won’t say who did it','A merchant caravan stuck at a bad crossing','A blind wanderer who knows your names','A rival adventuring party, heading the same way','A charming con man with a map to sell','A wedding party, badly lost','A sad bard on a stump','A child selling apples, miles from any orchard','A dog that wants you to follow'],
+fight:['A lone brown bear, not in the mood','Goblins, more of them than you first count','Bandits who ask politely the first time','An orc scouting ahead of others','A wolf pack, keeping pace','A giant boar that charges on sight','A few gnolls, laughing','Bounty hunters who think you’re somebody else'],
+odd:['A pale light that moves when you do','A white stag, watching','A wishing well with no village','An empty suit of armor made of antlers','Someone’s trapping pit, freshly dug','A talking cat with strong opinions','A golden book lying open in the dirt','A line of stones that rolls uphill','A letter sealed in wax, addressed to one of you'],
+road:['A tinker with one very good item','Refugees, and nobody will say from what','A posse chasing an outlaw. You just passed him','A washed-out bridge','A barricade with nobody behind it','A troupe of actors, short one villain','A wooden box full of maps','Coins scattered for a hundred yards','A young couple eloping, and a loud family behind them'],
+sea:['A drifting, empty rowboat','Black sails that turn away at dusk','A pod of whales traveling with you','A bottle: “Whoever opens this is now king”','Singing, from no direction','Merfolk who want news of the shore','A coffin, floating, packed with charts','A dwarf in a barrel, very grateful','A waterspout','An uncharted island with one castaway','Nothing at all, which worries the crew'],
+m:['A rockslide, just ahead','A frozen traveler with a full pack','A mineshaft nobody has marked','An elf and a dwarf in the middle of an argument','A frost giant, far off, looking the other way','A trading post with a lit window','A troll that has blocked the path on purpose','A snowman that turns to look at you'],
+w:['A man in a cage, hanging from a tree','A patch of water that is on fire','A giant tortoise with a hut on its back','Stepping stones, placed too neatly','A stone coffin, lid ajar','A wizard digging a hole and swearing','Something fishlike swinging through the trees','A still pool ringed with gold trinkets'],
+j:['A small ship, high in the treetops','A tar pit with something recent in it','A triceratops herd on the move','Army ants, a river of them','A boy who was raised by apes','Flowers whose pollen makes you happy, then sleepy','A green dragon’s shadow','Skulls on spears, and a polite sign'],
+e:['A mirage that everyone sees the same way','A saddled camel, no rider','A dust devil that seems to be following you','Half a statue, face down','A well, guarded','Bones arranged in an arrow'],
+n:['Tracks that stop in the middle of a field','A hunter’s shack, stove still hot','A reindeer sled with nobody on it','A ship’s mast sticking out of the ice','Wolves, all white, sitting in a circle','A voice in the wind, asking for directions']};
+const TALK=['Gold has been found in the hills beyond the old forest, or so says the man selling shovels.','Three teenagers bought rope and rations a week ago. Their parents are offering a reward.','Rangers have met at the inn every night this week, and there are more of them each time.','A farmer has a hen that lays golden eggs. He is trying to keep it quiet.','The hermit says the old dam is leaking. He always says that.','Somebody saw lights at the abandoned mine.','A fountain ran red this morning.','A strange ship left in the night, and a few people haven’t been seen since.','A miracle worker arrives tomorrow.','Dogs and cats are disappearing.','The wizards are all heading west to watch something in the sky.','The smiths and the carpenters are one insult away from a brawl.','A body turned up at the edge of town with a map in the pack.','Whoever stares too long at the inn’s cat goes a bit odd.','There’s talk of overthrowing the council. Nobody agrees on what comes next.','A lost child walked in carrying a spellbook.'];
+const WORK=['Guard the town wall overnight.','Get a beehive out of the inn’s stable.','Bring a runaway prince back to his mother.','Clear rats out of a warehouse. They are organized.','Carry a dragon egg to an elven queen.','Find out what is making the noise in the graveyard.','Help two young people elope.','Stand in for a noble at an archery contest.','Dig a well, and deal with what’s down there.','Protect a witness until the trial.','Escort a prisoner to the next town.','Look into a sinkhole.','Get a white stag for the king, alive.','Find the fountain of youth for a rich old man in a hurry.','Impersonate a noble at a party.','Break up a gang of bootleggers. They will offer you a share.'];
+const {w:W,h:H}=M,S=M.sites,R3=Math.sqrt(3),at={},by={};
+S.forEach(s=>{at[s.c+','+s.r]=s;by[s.id]=s});
+// make links two-way
+S.forEach(s=>s.l.forEach(i=>{if(!by[i].l.includes(s.id))by[i].l.push(s.id)}));
+const $=i=>document.getElementById(i),cv=$('map'),cx=cv.getContext('2d');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const wx=(c,r)=>R3*(c+.5*(r&1)),wy=r=>1.5*r;
+const cube=(c,r)=>{const x=c-(r-(r&1))/2;return[x,r,-x-r]};
+const dist=(a,b)=>{const p=cube(a.c,a.r),q=cube(b.c,b.r);return Math.max(...p.map((v,i)=>Math.abs(v-q[i])))};
+const dir=(a,b)=>{const d=Math.atan2(wy(b.r)-wy(a.r),wx(b.c,b.r)-wx(a.c,a.r));return['east','southeast','south','southwest','west','northwest','north','northeast'][(Math.round(d/(Math.PI/4))+8)%8]};
+const far=(a,b)=>{const n=dist(a,b);return n+(n===1?' hex ':' hexes ')+dir(a,b)};
+const rnd=(c,r,k)=>{let n=Math.sin(c*127.1+r*311.7+k*74.7)*43758.5453;return n-Math.floor(n)};
+let store={};try{store=JSON.parse(localStorage.getItem('gathered-realms')||'{}')}catch(e){}
+store.seen=store.seen||{};
+const save=()=>{try{localStorage.setItem('gathered-realms',JSON.stringify(store))}catch(e){}};
+let gm=store.gm!==false,sel=null,view={x:110,y:74,s:6},flt={q:'',lv:'',bk:''},dpr=1,VW=0,VH=0,mode='';
+
+/* ---------- drawing ---------- */
+const hexPath=(g,x,y,s)=>{g.beginPath();for(let a=0;a<6;a++)g.lineTo(x+s*Math.sin(a*Math.PI/3),y+s*Math.cos(a*Math.PI/3));g.closePath()};
+const poly=(g,f,...p)=>{g.fillStyle=f;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.fill()};
+const disc=(g,f,x,y,r)=>{g.fillStyle=f;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+const arc=(g,col,x,y,r,a,b,w)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(x,y,r,a,b);g.stroke()};
+function tile(g,c,r,x,y,s){
+  const t=M.t[r][c],q=rnd(c,r,1);hexPath(g,x,y,s+.6);g.fillStyle=TER[t][1];g.fill();
+  g.fillStyle=q<.5?`rgba(0,20,40,${(.5-q)*.16})`:`rgba(255,255,220,${(q-.5)*.2})`;g.fill();
+  const busy=at[c+','+r],j=(k,a)=>(rnd(c,r,k)-.5)*a*s;
+  if(busy&&t!=='m'&&t!=='v')return;
+  if(t==='f'||t==='d'||t==='j'){const A=t==='f'?['#2f6b39','#3d7f42','#28592f']:t==='d'?['#1c2a24','#24362d','#17231e']:['#125a37','#1b6b43','#0e4a2d'];
+    [[-.42,-.3],[.3,-.4],[-.05,.02],[.48,.18],[-.45,.38],[.12,.5]].forEach(([a,b],i)=>{const X=x+a*s+j(i+3,.16),Y=y+b*s+j(i+9,.14);
+      if(t==='j'){disc(g,A[2],X+.04*s,Y+.05*s,.24*s);disc(g,A[i%2],X,Y,.22*s)}
+      else{poly(g,A[2],X,Y-.4*s,X+.2*s,Y+.16*s,X,Y+.16*s);poly(g,A[i%2],X,Y-.4*s,X-.2*s,Y+.16*s,X+.02*s,Y+.16*s)}})}
+  else if(t==='m'||t==='v'){const pk=(X,Y,k)=>{poly(g,'#5f5768',X,Y-k,X+.62*k,Y+.5*k,X-.1*k,Y+.5*k);poly(g,'#aaa3ae',X,Y-k,X-.1*k,Y+.5*k,X-.62*k,Y+.5*k);
+      if(t==='m')poly(g,'#fff',X,Y-k,X+.2*k,Y-.52*k,X+.05*k,Y-.42*k,X-.07*k,Y-.56*k,X-.2*k,Y-.5*k)
+      else{poly(g,'#ffb03b',X,Y-k*1.04,X+.17*k,Y-.6*k,X+.04*k,Y-.1*k,X-.05*k,Y-.5*k,X-.17*k,Y-.62*k);}};
+    if(busy&&t==='m'){pk(x-.48*s,y-.05*s,.5*s);pk(x+.5*s,y-.02*s,.46*s)}else{pk(x+.34*s,y+.1*s,.56*s);pk(x-.18*s+j(3,.1),y+.12*s,.76*s)}}
+  else if(t==='h')[[-.3,.05],[.32,-.12],[.08,.38]].forEach(([a,b],i)=>{const X=x+a*s+j(i+3,.1),Y=y+b*s;g.fillStyle='#9a8b47';g.beginPath();g.arc(X,Y,.3*s,Math.PI,0);g.fill();arc(g,'#d9cd8b',X,Y,.29*s,Math.PI*1.05,Math.PI*1.6,s*.05)})
+  else if(t==='e')[[-.25,-.25],[.25,.1],[-.2,.42]].forEach(([a,b],i)=>arc(g,'#cfa552',x+a*s+j(i+3,.2),y+b*s+.2*s,.36*s,Math.PI*1.2,Math.PI*1.8,s*.06))
+  else if(t==='w'){g.strokeStyle='#36574a';g.lineWidth=s*.06;for(let i=0;i<4;i++){const X=x+[-.45,.35,-.1,.2][i]*s,Y=y+[-.1,-.25,.45,.2][i]*s;g.beginPath();for(const d of[-.09,0,.09]){g.moveTo(X+d*.5*s,Y);g.lineTo(X+d*1.5*s,Y-.24*s)}g.stroke()}
+    g.fillStyle='#8fb9b2';g.fillRect(x-.35*s,y+.08*s,.4*s,.05*s);g.fillRect(x+.05*s,y+.55*s,.35*s,.05*s)}
+  else if(t==='~'||t==='s'||t==='l'){if(q>.45){const X=x+j(4,.6),Y=y+j(5,.8),o=t==='~'?'rgba(150,205,220,.22)':'rgba(205,240,245,.4)';arc(g,o,X-.16*s,Y,.17*s,Math.PI*1.15,Math.PI*1.85,s*.05);arc(g,o,X+.14*s,Y,.17*s,Math.PI*1.15,Math.PI*1.85,s*.05)}}
+  else{const col={p:'#769c3f',g:'#9f8a31',n:'#c3d6df',t:'#93a68f',k:'#5e4335'}[t];g.strokeStyle=col;g.lineWidth=s*.06;for(let i=0;i<4;i++){const X=x+j(i+3,1.2),Y=y+j(i+13,1.2),h=(t==='g'?.26:.13)*s;g.beginPath();g.moveTo(X-.07*s,Y);g.lineTo(X-.11*s,Y-h);g.moveTo(X+.03*s,Y);g.lineTo(X+.05*s,Y-h*1.2);g.stroke()}}
+}
+function trail(g,pts,px,py){g.beginPath();const P=pts.map(([c,r])=>[px(c,r)+(rnd(c,r,21)-.5)*.5*(px(1,0)-px(0,0)),py(r)+(rnd(c,r,22)-.5)*.4*(py(1)-py(0))]);
+  pts.forEach(([c,r],i)=>{if(at[c+','+r])P[i]=[px(c,r),py(r)]});
+  g.moveTo(...P[0]);for(let i=1;i<P.length-1;i++)g.quadraticCurveTo(...P[i],(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2);g.lineTo(...P[P.length-1]);g.stroke()}
+function land(g,s,ox,oy,c0,c1,r0,r1){
+  const px=(c,r)=>wx(c,r)*s+ox,py=r=>wy(r)*s+oy;
+  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)tile(g,c,r,px(c,r),py(r),s);
+  g.lineJoin=g.lineCap='round';g.strokeStyle='#3aa0c4';g.lineWidth=s*.2;M.rivers.forEach(p=>trail(g,p,px,py));
+  g.strokeStyle='#fff3cf';g.lineWidth=s*.17;M.roads.forEach(p=>trail(g,p,px,py));
+  g.strokeStyle='#7a4a22';g.lineWidth=s*.09;g.setLineDash([s*.3,s*.2]);M.roads.forEach(p=>trail(g,p,px,py));g.setLineDash([]);
+  g.strokeStyle='#5d6f78';g.lineWidth=s*.36;trail(g,M.king,px,py);g.strokeStyle='#fff';g.lineWidth=s*.24;trail(g,M.king,px,py);
+  g.strokeStyle='rgba(5,35,45,.24)';g.lineWidth=Math.max(.5,s*.035);g.beginPath();
+  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const x=px(c,r),y=py(r);for(let a=0;a<4;a++)g[a?'lineTo':'moveTo'](x+s*Math.sin(a*Math.PI/3),y+s*Math.cos(a*Math.PI/3))}
+  g.stroke()}
+const BS=15,base=document.createElement('canvas');base.width=(R3*(W+.5)+1)*BS;base.height=(1.5*H+1)*BS;
+land(base.getContext('2d'),BS,BS,BS,0,W-1,0,H-1);
+
+const house=(g,x,y,k,roof)=>{g.fillStyle='#fffaf0';g.fillRect(x-.3*k,y-.1*k,.6*k,.45*k);poly(g,roof,x-.4*k,y-.08*k,x,y-.52*k,x+.4*k,y-.08*k);g.fillStyle='#5a3421';g.fillRect(x-.07*k,y+.1*k,.14*k,.25*k)};
+function icon(g,s,x,y,k){
+  if(s.k==='city'){house(g,x-.42*k,y+.2*k,.8*k,'#d6452a');house(g,x+.44*k,y+.2*k,.8*k,'#d6452a');g.fillStyle='#fffaf0';g.fillRect(x-.17*k,y-.4*k,.34*k,.9*k);poly(g,'#a92c16',x-.24*k,y-.38*k,x,y-.92*k,x+.24*k,y-.38*k);g.fillStyle='#5a3421';g.fillRect(x-.06*k,y+.22*k,.12*k,.28*k);return}
+  if(s.k==='town'){house(g,x-.3*k,y+.12*k,.78*k,'#e07a3a');house(g,x+.3*k,y+.02*k,.72*k,'#d6452a');return}
+  disc(g,'#fff',x,y,.6*k);disc(g,s.st?'#d6452a':s.k==='wild'?'#1f6b45':'#4a2359',x,y,.52*k);
+  g.fillStyle=g.strokeStyle='#fff';g.lineWidth=k*.09;const R=(a,b,w,h)=>g.fillRect(x+a*k,y+b*k,w*k,h*k);
+  if(s.k==='tower'){R(-.13,-.2,.26,.5);R(-.2,-.33,.1,.16);R(-.05,-.33,.1,.16);R(.1,-.33,.1,.16)}
+  else if(s.k==='hall'){R(-.3,-.12,.6,.38);R(-.3,-.28,.13,.2);R(.17,-.28,.13,.2);R(-.065,-.22,.13,.12)}
+  else if(s.k==='dungeon'){g.beginPath();g.moveTo(x-.24*k,y+.28*k);g.lineTo(x-.24*k,y-.05*k);g.arc(x,y-.05*k,.24*k,Math.PI,0);g.lineTo(x+.24*k,y+.28*k);g.stroke();R(-.02,-.2,.05,.46)}
+  else if(s.k==='ruin'){R(-.28,-.24,.12,.5);R(-.06,-.04,.12,.3);R(.16,-.16,.12,.42);R(-.33,.22,.66,.08)}
+  else if(s.k==='lair'){for(const a of[-.2,0,.2]){g.beginPath();g.moveTo(x+(a+.08)*k,y-.3*k);g.quadraticCurveTo(x+(a+.06)*k,y,x+(a-.08)*k,y+.3*k);g.stroke()}}
+  else if(s.k==='camp')poly(g,'#fff',x,y-.3*k,x+.32*k,y+.22*k,x+.08*k,y+.22*k,x,y,x-.08*k,y+.22*k,x-.32*k,y+.22*k);
+  else if(s.k==='ship'){poly(g,'#fff',x-.32*k,y+.08*k,x+.32*k,y+.08*k,x+.18*k,y+.28*k,x-.18*k,y+.28*k);poly(g,'#fff',x-.02*k,y-.34*k,x+.26*k,y+.02*k,x-.02*k,y+.02*k)}
+  else if(s.k==='shrine'){R(-.28,-.1,.1,.36);R(.18,-.1,.1,.36);R(-.34,-.24,.68,.12)}
+  else{poly(g,'#fff',x,y-.36*k,x+.1*k,y-.1*k,x+.34*k,y,x+.1*k,y+.1*k,x,y+.36*k,x-.1*k,y+.1*k,x-.34*k,y,x-.1*k,y-.1*k)}}
+const match=s=>{if(flt.bk&&!s.s.some(a=>a.b===flt.bk))return false;if(flt.lv&&!s.s.some(a=>a.lr&&a.lr[0]<=+flt.lv&&a.lr[1]>=+flt.lv))return false;
+  if(flt.q){const h=(s.n+' '+KIND[s.k]+' '+s.s.map(a=>(a.t||'')+' '+a.say+' '+(a.leads||[]).join(' ')+(gm&&a.gm?' '+a.gm:'')+' '+BOOK[a.b]).join(' ')).toLowerCase();return flt.q.toLowerCase().split(/\s+/).every(w=>h.includes(w))}return true};
+const AREA=[['The Far North',15,1.6],['Estenfird',37,9],['Gatland',7,15.5],['Vastavikland',10,23.6],['North Sea',29,18.5],['Hordaland',22,26.5],['Hrolfland',41,24.5],['Seagestreland',11,33.5],['Great Ocean Ûthaf',57,16],['The Tall Grass',34,51],['Old Forest',18.5,64],['Farrador',46.5,60.6],['The Blighted Lands',46,75],['Misty Isles',10,94.6],['Isle of the Outcasts',50,86.4],['The Petty Duchies',88,42],['The Great Mountains',80,33],['The Flooded Land',87,63.6],['The Salt Lake',100,64.4],['The Wild Country',76,80],['The Grand Kingdom',118,52]];
+let raf=0;const paint=()=>{raf=raf||requestAnimationFrame(draw)};
+function draw(){raf=0;if(!mi.hidden)mini();const s=view.s,ox=VW/2-view.x*s,oy=VH/2-view.y*s;cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#0e4a63';cx.fillRect(0,0,VW,VH);
+  const sx=(c,r)=>wx(c,r)*s+ox,sy=r=>wy(r)*s+oy;
+  if(s<=17){cx.imageSmoothingQuality='high';const k=s/BS;cx.drawImage(base,ox-s,oy-s,base.width*k,base.height*k)}
+  else land(cx,s,ox,oy,Math.max(0,Math.floor(-ox/s/R3)-1),Math.min(W-1,Math.ceil((VW-ox)/s/R3)),Math.max(0,Math.floor(-oy/s/1.5)-1),Math.min(H-1,Math.ceil((VH-oy)/s/1.5)));
+  cx.textAlign='center';cx.textBaseline='middle';
+  const filtered=flt.q||flt.lv||flt.bk;
+  if(s<24&&s>3.4){cx.font=`700 ${Math.max(VW<800?13:15,s*1.9)}px "Grenze Gotisch",serif`;cx.fillStyle='rgba(255,255,255,.72)';cx.strokeStyle='rgba(8,45,60,.5)';cx.lineWidth=3;AREA.forEach(([n,c,r])=>{const x=wx(c,0)*s+ox,y=1.5*r*s+oy;cx.strokeText(n,x,y);cx.fillText(n,x,y)})}
+  if(sel){const a=sel,x=sx(a.c,a.r),y=sy(a.r),o=at[a.c+','+a.r];
+    if(o){cx.strokeStyle='#fff';cx.lineWidth=5;const L=()=>o.l.forEach(i=>{const b=by[i],X=sx(b.c,b.r),Y=sy(b.r);cx.beginPath();cx.moveTo(x,y);cx.quadraticCurveTo((x+X)/2,(y+Y)/2-Math.hypot(X-x,Y-y)*.18,X,Y);cx.stroke()});L();cx.strokeStyle='#e2461c';cx.lineWidth=2.5;cx.setLineDash([7,5]);L();cx.setLineDash([])}
+    hexPath(cx,x,y,s*.98);cx.fillStyle='rgba(255,255,255,.35)';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=6;cx.stroke();cx.strokeStyle='#e2461c';cx.lineWidth=3;cx.stroke()}
+  const vis=S.filter(o=>{if(s<6.5&&!o.st&&!flt.q&&!flt.lv&&!flt.bk&&!(sel&&at[sel.c+','+sel.r]&&(at[sel.c+','+sel.r]===o||at[sel.c+','+sel.r].l.includes(o.id))))return false;const x=sx(o.c,o.r),y=sy(o.r);return x>-60&&y>-40&&x<VW+60&&y<VH+40}),k=Math.max(s<6.5?5:7,Math.min(s*.98,s*.8+5));
+  vis.forEach(o=>{cx.globalAlpha=filtered&&!match(o)?.22:1;icon(cx,o,sx(o.c,o.r),sy(o.r),k);
+    if(store.seen[o.id]){const X=sx(o.c,o.r)+k*.5,Y=sy(o.r)-k*.5;disc(cx,'#fff',X,Y,k*.3);disc(cx,'#1d7a45',X,Y,k*.24)}});cx.globalAlpha=1;
+  // labels, most important first, skipping any that would overlap
+  const ord=o=>(sel&&at[sel.c+','+sel.r]===o?-9:0)+(sel&&at[sel.c+','+sel.r]?.l.includes(o.id)?-4:0)+(filtered&&match(o)?-5:0)+(o.k==='city'?0:o.st?1:2)-(o.pop||0)/1e5;
+  const boxes=vis.map(o=>[sx(o.c,o.r)-k*.55,sy(o.r)-k*.5,k*1.1,k]);
+  vis.map((o,i)=>[ord(o),o,i]).sort((a,b)=>a[0]-b[0]).forEach(([p,o,i])=>{
+    if(filtered&&!match(o)&&p>-4)return;if(p>=1.5&&s<15)return;if(p>=.9&&s<11)return;if(p>-4&&s<(VW<800?4.5:5))return;
+    const f=(o.k==='city'?16:o.st?15:14)-(s<8?2:0);cx.font=`${o.st?800:700} ${f}px "Alegreya Sans",sans-serif`;const w=cx.measureText(o.n).width+6,x=sx(o.c,o.r);let y=sy(o.r)+k*.5+f*.62;
+    const clash=Y=>boxes.some((b,j)=>j!==i&&x-w/2<b[0]+b[2]&&x+w/2>b[0]&&Y-f/2<b[1]+b[3]&&Y+f/2>b[1]);
+    if(clash(y)){const u=sy(o.r)-k*(o.k==='city'?1.05:.62)-f*.5;if(p<-4)0;else if(clash(u))return;else y=u}
+    boxes.push([x-w/2,y-f/2,w,f]);cx.lineJoin='round';cx.lineWidth=4.5;cx.strokeStyle=o.st?'#fffdf2':'#2c1438';cx.strokeText(o.n,x,y);cx.fillStyle=o.st?'#122f39':'#fff';cx.fillText(o.n,x,y)});
+}
+const mi=$('mini'),mg=mi.getContext('2d'),mk=336/base.width;
+const mini=()=>{mg.fillStyle='#0e4a63';mg.fillRect(0,0,336,224);mg.drawImage(base,0,0,336,base.height*mk);const q=BS*mk,w=Math.min(336,VW/view.s*q),h=Math.min(224,VH/view.s*q);mg.strokeStyle='#fff';mg.lineWidth=5;const X=(view.x+1)*q-w/2,Y=(view.y+1)*q-h/2;mg.strokeRect(X,Y,w,h);mg.strokeStyle='#e2461c';mg.lineWidth=2.5;mg.strokeRect(X,Y,w,h)};
+/* ---------- panel ---------- */
+const wide=()=>innerWidth>=800;
+mi.onclick=e=>{const b=mi.getBoundingClientRect();cancelAnimationFrame(focusOn.f);view.x=(e.clientX-b.left)/b.width*336/(BS*mk)-1;view.y=(e.clientY-b.top)/b.width*336/(BS*mk)-1;clamp();paint()};
+function open(t,html){$('ttl').textContent=t;$('body').innerHTML=html;$('panel').hidden=false;$('body').scrollTop=0;$('hint').hidden=true;mi.hidden=true;$('zoom').hidden=!wide();$('clr').hidden=true}
+function shut(){$('panel').hidden=true;mi.hidden=false;$('zoom').hidden=false;if(flt.q||flt.lv||flt.bk){$('clr').hidden=false;$('clr').textContent='Clear filters ('+S.filter(match).length+' shown)'}sel=null;mode='';if(location.hash)history.replaceState(null,'',location.pathname+location.search);paint()}
+const goBtn=(a,b)=>`<button data-go="${b.id}">${esc(b.n)}<span>${far(a,b)}</span></button>`;
+const nearest=(a,n)=>S.filter(o=>o.st&&!(o.c===a.c&&o.r===a.r)).sort((x,y)=>dist(a,x)-dist(a,y)).slice(0,n);
+function showSite(o){mode='site';const t=M.t[o.r][o.c],named=o.s.filter(a=>a.gm).length;
+  let h=`<p class="meta">${KIND[o.k]}${o.pop?' of '+o.pop.toLocaleString('en-US'):''} · ${o.k==='ship'||t==='~'?TER[t][0]:TER[t][0]} · hex ${o.c+1}.${o.r+1}</p>`;
+  o.s.forEach(a=>{if(a.t)h+=`<h3>${esc(a.t)}</h3>`;if(a.lv)h+=`<span class="lv">${/^\d/.test(a.lv)?'Level '+a.lv:/^Any/.test(a.lv)?'Any level':a.lv}</span>`;h+=`<p>${esc(a.say)}</p>`;
+    if(a.leads)h+=`<h3>What’s going on</h3><ul>${a.leads.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
+    if(gm&&a.gm)h+=`<p class="gm"><b>GM only</b>${esc(a.gm)}</p>`;
+    h+=`<p class="src">From ${esc(BOOK[a.b])}${a.ot?', “'+esc(a.ot)+'”':''}, PDF page ${a.p}${a.b==='P2'?'. Battle map in the Prepared 2 map pack, PDF page '+MAPS[a.p]:''}</p>`});
+  if(o.l.length)h+=`<h3>Threads from here</h3><div class="go">${o.l.map(i=>goBtn(o,by[i])).join('')}</div>`;
+  if(o.st)h+=`<h3>Town talk</h3><p id="talk"></p><button class="act" id="re">Roll again</button>`;
+  h+=`<h3>Nearest settlements</h3><div class="go">${nearest(o,3).map(b=>goBtn(o,b)).join('')}</div><button class="act" id="seen" aria-pressed="${!!store.seen[o.id]}">${store.seen[o.id]?'Visited':'Mark as visited'}</button>`;
+  open(o.n,h);if(o.st){const T=()=>{const a=k=>Math.floor(rnd(o.c+roll*5,o.r+roll*11,k)*16);$('talk').textContent='Rumor: '+TALK[a(51)]+' Work: '+WORK[a(53)]};T();$('re').onclick=()=>{roll++;T()}}$('seen').onclick=e=>{store.seen[o.id]=!store.seen[o.id];save();e.target.setAttribute('aria-pressed',store.seen[o.id]);e.target.textContent=store.seen[o.id]?'Visited':'Mark as visited';paint()}}
+const MAPS={3:3,5:4,8:5,11:6,14:7,17:8,20:9,22:10,24:11,27:12,30:13,32:14};
+let roll=0;
+function showWild(a){mode='wild';const t=M.t[a.r][a.c],T=TER[t],pick=(l,k)=>l[Math.floor(rnd(a.c+roll*7,a.r+roll*3,k)*l.length)];
+  const sea='~s'.includes(t),sky=SKY['nt'.includes(t)||(t==='m')?'cold':t==='e'||t==='v'||t==='a'?'hot':'wjl'.includes(t)?'wet':'mild'],q=rnd(a.c+roll*7,a.r+roll*3,31),rd=M.roads.concat([M.king]).some(p=>p.some(([c,r])=>c===a.c&&r===a.r)),
+    own={m:MEET.m,v:MEET.m,w:MEET.w,j:MEET.j,e:MEET.e,a:MEET.e,n:MEET.n,t:MEET.n}[t],m=sea?MEET.sea:rd&&q<.6?MEET.road:own&&q<.6?own:q<.4?MEET.calm:q<.72?MEET.odd:MEET.fight;
+  const riv=M.rivers.some(p=>p.some(([c,r])=>c===a.c&&r===a.r))&&!sea,kg=M.king.some(([c,r])=>c===a.c&&r===a.r);
+  open(T[0],`<p class="meta">Open country · hex ${a.c+1}.${a.r+1}${kg?' · on the King’s Road':rd?' · on the road':''}${riv?' · river':''}</p><p>${T[2]}</p><h3>Passing through</h3><p>${pick(sky,41)}. ${pick(m,43)}.</p><button class="act" id="re">Roll again</button><h3>Nearby</h3><div class="go">${S.filter(o=>o).sort((x,y)=>dist(a,x)-dist(a,y)).slice(0,4).map(b=>goBtn(a,b)).join('')}</div>`);
+  $('re').onclick=()=>{roll++;showWild(a);$('re').focus()}}
+function showList(){mode='list';sel=null;
+  open('Places',`<div id="find"><input id="q" type="search" placeholder="Search names and stories" aria-label="Search names and stories" value="${esc(flt.q)}"><label>Party level<select id="lv"><option value="">Any</option>${Array.from({length:15},(_,i)=>`<option${flt.lv==i+1?' selected':''}>${i+1}</option>`).join('')}</select></label><label>Book<select id="bk"><option value="">All</option>${Object.entries(BOOK).sort((a,b)=>a[1]<b[1]?-1:1).map(([k,v])=>`<option value="${k}"${flt.bk===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label></div><p class="meta" id="cnt"></p><div class="go" id="rows"></div><h3>About this map</h3><p>One hex is about a day on foot. Settlements sit at least four hexes apart, and no two places touch. The books don’t share a world, so most of the geography and links between them are invented here. The Northlands coast follows the Player’s Guide map. Stories are short summaries: run the adventures from the books.</p><p>Tap empty hexes too. They have weather and something to meet. Encounters, rumors and jobs are inspired by The Great Book of Random Tables and The Game Master’s Terrain Guide.</p>`);
+  const tag=o=>{const a=o.s.find(a=>a.lv&&(!flt.lv||a.lr[0]<=+flt.lv&&a.lr[1]>=+flt.lv));return a?(/^\d/.test(a.lv)?'Level '+a.lv:/^Any/.test(a.lv)?'Any level':a.lv):KIND[o.k]};
+  const fill=()=>{const L=S.filter(match).sort((a,b)=>a.n.replace(/^The /,'')<b.n.replace(/^The /,'')?-1:1);$('cnt').textContent=L.length+(L.length===1?' place':' places')+(flt.lv?' with an adventure for level '+flt.lv:'');
+    $('rows').innerHTML=L.map(o=>`<button class="row" data-go="${o.id}">${esc(o.n)}<span>${tag(o)}</span></button>`).join('');paint()};
+  $('q').oninput=e=>{flt.q=e.target.value.trim();fill()};$('lv').onchange=e=>{flt.lv=e.target.value;fill()};$('bk').onchange=e=>{flt.bk=e.target.value;fill()};fill()}
+function focusOn(a,zoom){const up=!wide()&&!$('panel').hidden?VH*.29:0,rt=wide()&&!$('panel').hidden?210:0,s=zoom?Math.max(view.s,zoom):view.s,to={s,x:wx(a.c,a.r)+rt/s,y:wy(a.r)+up/s},f={...view},t0=performance.now();
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(view,to);clamp();return paint()}
+  cancelAnimationFrame(focusOn.f);const step=n=>{const k=Math.min(1,(n-t0)/380),e=1-(1-k)**3;for(const i in to)view[i]=f[i]+(to[i]-f[i])*e;draw();if(k<1)focusOn.f=requestAnimationFrame(step)};focusOn.f=requestAnimationFrame(step)}
+function choose(c,r,move){sel={c,r};roll=0;const o=at[c+','+r];o?showSite(o):showWild(sel);
+  history.replaceState(null,'',o?'#'+o.id:location.pathname+location.search);
+  if(move)focusOn(sel,o?20:0);else{const y=wy(r)*view.s+VH/2-view.y*view.s,x=wx(c,r)*view.s+VW/2-view.x*view.s;if((!wide()&&y>VH*.34)||(wide()&&x>VW-450))focusOn(sel);else paint()}}
+/* ---------- input ---------- */
+const clamp=()=>{view.s=Math.max(3,Math.min(VW/224,VH/149),Math.min(64,view.s));view.x=Math.max(0,Math.min(R3*W,view.x));view.y=Math.max(0,Math.min(1.5*H+20,view.y))};
+const zoomAt=(k,x,y)=>{const a=(x-VW/2)/view.s+view.x,b=(y-VH/2)/view.s+view.y;view.s*=k;clamp();view.x=a-(x-VW/2)/view.s;view.y=b-(y-VH/2)/view.s;clamp();paint()};
+const hexAt=(x,y)=>{const X=(x-VW/2)/view.s+view.x,Y=(y-VH/2)/view.s+view.y,r0=Math.round(Y/1.5);let b=null,m=9;for(let r=r0-1;r<=r0+1;r++)for(let q=-1;q<2;q++){const c=Math.round(X/R3-.5*(r&1))+q,d=Math.hypot(wx(c,r)-X,wy(r)-Y);if(d<m){m=d;b=[c,r]}}
+  if(view.s<15){let n=22/view.s,h=null;S.forEach(o=>{const d=Math.hypot(wx(o.c,o.r)-X,wy(o.r)-Y);if(d<n){n=d;h=[o.c,o.r]}});if(h)return h}
+  return b&&b[0]>=0&&b[0]<W&&b[1]>=0&&b[1]<H?b:null};
+const pt=new Map();let moved=0;
+cv.onpointerdown=e=>{cancelAnimationFrame(focusOn.f);cv.setPointerCapture(e.pointerId);if(!pt.size)moved=0;pt.set(e.pointerId,[e.clientX,e.clientY]);cv.classList.add('drag')};
+cv.onpointermove=e=>{const p=pt.get(e.pointerId);if(!p)return;const n=[e.clientX,e.clientY];
+  if(pt.size===1){moved+=Math.hypot(n[0]-p[0],n[1]-p[1]);if(moved>6){view.x-=(n[0]-p[0])/view.s;view.y-=(n[1]-p[1])/view.s;clamp();paint()}}
+  else if(pt.size===2){moved=99;const o=[...pt].find(([i])=>i!==e.pointerId)[1],d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(n[0]-o[0],n[1]-o[1]);view.x-=(n[0]-p[0])/2/view.s;view.y-=(n[1]-p[1])/2/view.s;if(d0>5)zoomAt(d1/d0,(n[0]+o[0])/2,(n[1]+o[1])/2)}
+  pt.set(e.pointerId,n)};
+const up=e=>{if(!pt.delete(e.pointerId))return;if(!pt.size)cv.classList.remove('drag');if(e.type==='pointerup'&&moved<=6&&!pt.size){const h=hexAt(e.clientX,e.clientY);if(h)choose(...h)}};
+cv.onpointerup=cv.onpointercancel=up;
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX,e.clientY)},{passive:false});
+cv.onkeydown=e=>{const a=sel||{c:36,r:54},d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(d){e.preventDefault();const c=a.c+d[0],r=a.r+d[1];if(c>=0&&c<W&&r>=0&&r<H)choose(c,r)}else if(e.key==='+'||e.key==='=')zoomAt(1.3,VW/2,VH/2);else if(e.key==='-')zoomAt(1/1.3,VW/2,VH/2)};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('panel').hidden)shut()});
+$('zin').onclick=()=>zoomAt(1.4,VW/2,VH/2);$('zout').onclick=()=>zoomAt(1/1.4,VW/2,VH/2);
+$('x').onclick=shut;$('clr').onclick=()=>{flt={q:'',lv:'',bk:''};$('clr').hidden=true;paint()};$('listBtn').onclick=()=>mode==='list'?shut():showList();
+$('gmBtn').onclick=()=>{gm=!gm;store.gm=gm;save();$('gmBtn').setAttribute('aria-pressed',gm);const o=sel&&at[sel.c+','+sel.r];if(o&&mode==='site')showSite(o);else if(mode==='list')showList()};
+$('body').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){const o=by[b.dataset.go];choose(o.c,o.r,true);$('ttl').focus({preventScroll:true})}});
+const size=()=>{VW=innerWidth;VH=innerHeight;dpr=Math.min(2,devicePixelRatio||1);cv.width=VW*dpr;cv.height=VH*dpr;clamp();draw()};
+const fromHash=()=>{const o=by[location.hash.slice(1)];if(o)choose(o.c,o.r,true)};
+function start(d){$('gmBtn').setAttribute('aria-pressed',gm);VW=innerWidth;VH=innerHeight;
+  Object.assign(view,wide()?{x:111,y:73,s:Math.max(5.2,Math.min(VW/223,VH/140))}:{x:wx(40,58),y:wy(58),s:15});
+  if(d&&d.view){Object.assign(view,d.view);Object.assign(flt,d.flt)}
+  size();if(d&&d.mode==='list')showList();else fromHash();
+  document.fonts&&document.fonts.load('700 20px "Grenze Gotisch"').then(()=>document.fonts.load('800 16px "Alegreya Sans"')).then(paint).catch(()=>{})}
+addEventListener('resize',size);addEventListener('hashchange',fromHash);
+start();
+}
+</script>
+</body>
+</html>
