@@ -20,6 +20,12 @@ Then rebuild with Python 3 (no packages needed):
 
     python3 src/build.py
 
+To check every place in a real browser (needs Playwright):
+
+    python3 check_views.py .
+
+See `HANDOFF.md` for how it all works, decisions and known problems.
+
 Saved progress uses the place ID, book code and page number, so changing those resets that story.
 
 ## Hosting
