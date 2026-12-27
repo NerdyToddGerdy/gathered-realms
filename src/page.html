@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>The Gathered Realms</title>
-<meta name="description" content="A clickable fantasy hex map for 5e game masters: 434 places and 497 stories joined by roads and rivers.">
+<meta name="description" content="A clickable fantasy hex map for 5e game masters: 477 places and 558 stories joined by roads and rivers.">
 <meta property="og:title" content="The Gathered Realms">
-<meta property="og:description" content="A clickable fantasy hex map for 5e game masters: 434 places and 497 stories joined by roads and rivers.">
+<meta property="og:description" content="A clickable fantasy hex map for 5e game masters: 477 places and 558 stories joined by roads and rivers.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1l13 7.5v15L16 31 3 23.500V8.500z' fill='%230b4258'/%3E%3Cpath d='M16 8l6 8-6 8-6-8z' fill='%23fcfdf9'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@500;700&display=swap">
@@ -181,7 +181,7 @@ const lvl=a=>!gm||!a.lv?'':/^Any/.test(a.lv)?' · Any level':(/^\d/.test(a.lv)?'
 const offRank=o=>picky()&&o.jobs.length>0&&!o.st&&!BOARD.has(o.id)&&!has(o);
 const pips=d=>`<span class="pips" aria-hidden="true">${'◆'.repeat(d)}<span>${'◆'.repeat(5-d)}</span></span> ${RANK[d]}`;
 const hook=t=>{const P=t.split(/(?<=[.!?”])\s+(?=[A-Z“])/);let h=P.shift();while(h.length<55&&P.length)h+=' '+P.shift();return h};
-let sel=null,view={x:110,y:74,s:6},flt={q:'',bk:''},dpr=1,VW=0,VH=0,mode='';
+let sel=null,view={x:110,y:74+1.5*M.y0,s:6},flt={q:'',bk:''},dpr=1,VW=0,VH=0,mode='';
 
 /* ---------- drawing ---------- */
 const hexPath=(g,x,y,s)=>{g.beginPath();for(let a=0;a<6;a++)g.lineTo(x+s*Math.sin(a*Math.PI/3),y+s*Math.cos(a*Math.PI/3));g.closePath()};
@@ -221,7 +221,8 @@ function land(g,s,ox,oy,c0,c1,r0,r1){
   g.strokeStyle='rgba(5,35,45,.24)';g.lineWidth=Math.max(.5,s*.035);g.beginPath();
   for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const x=px(c,r),y=py(r);for(let a=0;a<4;a++)g[a?'lineTo':'moveTo'](x+s*Math.sin(a*Math.PI/3),y+s*Math.cos(a*Math.PI/3))}
   g.stroke()}
-const BS=13,base=document.createElement('canvas');base.width=(R3*(W+.5)+1)*BS;base.height=(1.5*H+1)*BS;
+// phones refuse canvases over about 16 million pixels, so a bigger map is drawn a little smaller
+const HT=1.5*H+2,BS=Math.min(13,Math.sqrt(16e6/((R3*(W+.5)+1)*HT))),base=document.createElement('canvas');base.width=(R3*(W+.5)+1)*BS;base.height=(1.5*H+1)*BS;
 land(base.getContext('2d'),BS,BS,BS,0,W-1,0,H-1);
 
 const house=(g,x,y,k,roof)=>{g.fillStyle='#fffaf0';g.fillRect(x-.3*k,y-.1*k,.6*k,.45*k);poly(g,roof,x-.4*k,y-.08*k,x,y-.52*k,x+.4*k,y-.08*k);g.fillStyle='#5a3421';g.fillRect(x-.07*k,y+.1*k,.14*k,.25*k)};
@@ -241,18 +242,18 @@ function icon(g,s,x,y,k){
   else{poly(g,'#fff',x,y-.36*k,x+.1*k,y-.1*k,x+.34*k,y,x+.1*k,y+.1*k,x,y+.36*k,x-.1*k,y+.1*k,x-.34*k,y,x-.1*k,y-.1*k)}}
 const match=s=>{if(flt.bk&&!s.s.some(a=>a.b===flt.bk))return false;if(picky()&&!has(s))return false;
   if(flt.q){const h=(s.n+' '+KIND[s.k]+' '+s.s.map(a=>(a.t||'')+' '+a.say+' '+(a.leads||[]).join(' ')+(gm&&a.gm?' '+a.gm:'')+(gm?' '+BOOK[a.b]+' '+M.files[a.b]:'')).join(' ')).toLowerCase();return flt.q.toLowerCase().split(/\s+/).every(w=>h.includes(w))}return true};
-const AREA=[['The Far North',149,1.6],['The Far North',30,2.6],['The Far North',90,1.4],['The Far North',226,2.6],['Estenfird',171,9],['Gatland',141,15.5],['Vastavikland',144,23.6],['North Sea',163,18.5],['Hordaland',156,26.5],['Hrolfland',175,24.5],['Seagestreland',145,33.5],['Great Ocean Ûthaf',191,16],['The Tall Grass',168,51],['Old Forest',152.5,64],['Farrador',180.5,60.6],['The Blighted Lands',180,75],['Misty Isles',144,94.6],['Isle of the Outcasts',184,86.4],['The Petty Duchies',222,42],['The Great Mountains',214,33],['The Flooded Land',221,63.6],['The Salt Lake',234,64.4],['The Wild Country',210,80],['The Grand Kingdom',252,52],['The Greenwold',88,43.5],['The Great Sea',34,30.5],['Highland Reaches',74,9],['The Tanglebrier',95,32.6],['The Barrens',101,66],['Asharu Desert',125,66.3],['Old Empyrean',97,81],['Gulf of Night',82,82.3],['Ardentia',110.5,81],['The Silverdales',131,28.5],['Harpy Coast',66.5,53],['Golden Archipelago',27,45],['Labryne Basin',35,69],['Serene Deeps',33,54.5],['Westward Straits',14,48]];
+const AREA=[['The Far North',125,-3],['The Far North',228,1],['Thule',160,-6.5],['The Gauntswept',88,-7],['Nieder Straits',195,-4],['The Wilderlands',140,102.6],['The Southern Sea',100,105],['Gylathacean Isles',86,115],['Midgard',226,88.3],['Dornig',211,93.4],['Margreve Forest',227,99],['The Cloudwalls',243,102.5],['Rothenian Plain',251,107],['Western Wastes',208,117],['The Seven Cities',223,124],['Estenfird',171,9],['Gatland',141,15.5],['Vastavikland',144,23.6],['North Sea',163,18.5],['Hordaland',156,26.5],['Hrolfland',175,24.5],['Seagestreland',145,33.5],['Great Ocean Ûthaf',191,16],['The Tall Grass',168,51],['Old Forest',152.5,64],['Farrador',180.5,60.6],['The Blighted Lands',180,75],['Misty Isles',144,94.6],['Isle of the Outcasts',184,86.4],['The Petty Duchies',222,42],['The Great Mountains',214,33],['The Flooded Land',221,63.6],['The Salt Lake',234,64.4],['The Wild Country',210,80],['The Grand Kingdom',252,52],['The Greenwold',88,43.5],['The Great Sea',34,30.5],['Highland Reaches',74,9],['The Tanglebrier',95,32.6],['The Barrens',101,66],['Asharu Desert',125,66.3],['Old Empyrean',97,81],['Gulf of Night',82,82.3],['Ardentia',110.5,81],['The Silverdales',131,28.5],['Harpy Coast',66.5,53],['Golden Archipelago',27,45],['Labryne Basin',35,69],['Serene Deeps',33,54.5],['Westward Straits',14,48]];
 let raf=0;const paint=()=>{raf=raf||requestAnimationFrame(draw)};
-// one hex is a day on foot, taken as 24 miles
+// a hex is 6 miles, four to a day on foot, so the Long Road from Mara to Grayhaven takes 20 days
 let scaled=0;
-function scale(){const h=R3*view.s;if(h===scaled)return;scaled=h;const n=[20,10,5,2,1].find(n=>n*h<=100)||1;$('scale').firstChild.style.width=n*h+'px';$('days').textContent=n+(n===1?' day':' days')+' on foot';$('miles').textContent='about '+n*24+' miles'}
+function scale(){const h=R3*view.s;if(h===scaled)return;scaled=h;const n=[80,40,20,8,4,2,1].find(n=>n*h<=100)||1;$('scale').firstChild.style.width=n*h+'px';$('days').textContent=(n<4?['','¼','½'][n]:n/4)+(n<=4?' day':' days')+' on foot';$('miles').textContent='about '+n*6+' miles'}
 function draw(){raf=0;scale();if(!mi.hidden)mini();const s=view.s,ox=VW/2-view.x*s,oy=VH/2-view.y*s;cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#0e4a63';cx.fillRect(0,0,VW,VH);
   const sx=(c,r)=>wx(c,r)*s+ox,sy=r=>wy(r)*s+oy;
   if(s<=15){cx.imageSmoothingQuality='high';const k=s/BS;cx.drawImage(base,ox-s,oy-s,base.width*k,base.height*k)}
   else land(cx,s,ox,oy,Math.max(0,Math.floor(-ox/s/R3)-1),Math.min(W-1,Math.ceil((VW-ox)/s/R3)),Math.max(0,Math.floor(-oy/s/1.5)-1),Math.min(H-1,Math.ceil((VH-oy)/s/1.5)));
   cx.textAlign='center';cx.textBaseline='middle';
   const filtered=flt.q||flt.bk||path,hit=o=>path?inPath(o):match(o);
-  if(s<24&&s>3.4){cx.font=`700 ${Math.max(VW<800?13:15,s*1.9)}px "Grenze Gotisch",serif`;cx.fillStyle='rgba(255,255,255,.72)';cx.strokeStyle='rgba(8,45,60,.5)';cx.lineWidth=3;AREA.forEach(([n,c,r])=>{const x=wx(c,0)*s+ox,y=1.5*r*s+oy;cx.strokeText(n,x,y);cx.fillText(n,x,y)})}
+  if(s<24&&s>3.4){cx.font=`700 ${Math.max(VW<800?13:15,s*1.9)}px "Grenze Gotisch",serif`;cx.fillStyle='rgba(255,255,255,.72)';cx.strokeStyle='rgba(8,45,60,.5)';cx.lineWidth=3;AREA.forEach(([n,c,r])=>{const x=wx(c,0)*s+ox,y=1.5*(r+M.y0)*s+oy;cx.strokeText(n,x,y);cx.fillText(n,x,y)})}
   if(sel){const a=sel,x=sx(a.c,a.r),y=sy(a.r),o=at[a.c+','+a.r];
     if(o){cx.strokeStyle='#fff';cx.lineWidth=5;const L=()=>(path?[]:links(o)).forEach(i=>{const b=by[i],X=sx(b.c,b.r),Y=sy(b.r);cx.beginPath();cx.moveTo(x,y);cx.quadraticCurveTo((x+X)/2,(y+Y)/2-Math.hypot(X-x,Y-y)*.18,X,Y);cx.stroke()});L();cx.strokeStyle='#e2461c';cx.lineWidth=2.5;cx.setLineDash([7,5]);L();cx.setLineDash([])}
     hexPath(cx,x,y,s*.98);cx.fillStyle='rgba(255,255,255,.35)';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=6;cx.stroke();cx.strokeStyle='#e2461c';cx.lineWidth=3;cx.stroke()}
@@ -319,7 +320,7 @@ function showCamp(fit){mode='camp';sel=null;const c=path,nx=nextStop(c);
   open(c.n,`<button class="act" id="back" data-camps>← All campaigns</button><p class="meta">${campTag(c)}</p><p>${esc(c.note)}</p><p>On the map, finished stretches are solid green and the rest is dashed. Tick a stop when your party has finished it.</p><ul class="jobs">${c.s.map((l,n)=>(l.length>1?`<li class="sub">Stop ${n+1}: any of these</li>`:'')+l.map((i,k)=>row(i,n,k,l.length>1)).join('')).join('')}</ul><button class="act" id="noPath">Hide the path</button>`);
   $('noPath').onclick=()=>{setPath(null);showCamps();$('ttl').focus({preventScroll:true})};
   if(fit){const P=c.s.flat().map(i=>story[i].o),X=P.map(o=>wx(o.c,o.r)),Y=P.map(o=>wy(o.r)),a=Math.min(...X),b=Math.max(...X),d=Math.min(...Y),e=Math.max(...Y),w=wide(),l=30,r=w?462:30,t=w?100:165,m=w?50:VH*.62+30;
-    cancelAnimationFrame(focusOn.f);view.s=Math.min(22,(VW-l-r)/(b-a+6),Math.max(60,VH-t-m)/(e-d+5));view.s=Math.max(view.s,2.8,VW/456,VH/149);view.x=(a+b)/2+(r-l)/2/view.s;view.y=(d+e)/2+(m-t)/2/view.s;
+    cancelAnimationFrame(focusOn.f);view.s=Math.min(22,(VW-l-r)/(b-a+6),Math.max(60,VH-t-m)/(e-d+5));view.s=Math.max(view.s,2.8,VW/456,VH/HT);view.x=(a+b)/2+(r-l)/2/view.s;view.y=(d+e)/2+(m-t)/2/view.s;
     // too long for the screen, as on phones: centre on the next stop instead
     if((b-a)*view.s>VW-l-r||(e-d)*view.s>VH-t-m){const o=story[c.s[Math.max(0,nx)][0]].o;view.x=wx(o.c,o.r)+(r-l)/2/view.s;view.y=wy(o.r)+(m-t)/2/view.s}clamp()}
   paint()}
@@ -347,7 +348,7 @@ function showWild(a){mode='wild';const t=M.t[a.r][a.c],T=TER[t],pick=(l,k)=>l[Ma
   open(T[0],`<p class="meta">Open country · hex ${a.c+1}.${a.r+1}${kg?' · on the King’s Road':rd?' · on the road':''}${riv?' · river':''}</p><p>${T[2]}</p><h3>${gm?'Passing through':'Weather'}</h3><p>${pick(sky,41)}.${gm?' '+pick(m,43)+'.':''}</p>${gm?'<button class="act" id="re">Roll again</button>':''}<h3>Nearby</h3><div class="go">${S.filter(o=>o).sort((x,y)=>dist(a,x)-dist(a,y)).slice(0,4).map(b=>goBtn(a,b)).join('')}</div>`);
   if(gm)$('re').onclick=()=>{roll++;showWild(a);$('re').focus()}}
 function showList(){mode='list';sel=null;
-  open('Places',`<div id="find"><input id="q" type="search" placeholder="Search names and stories" aria-label="Search names and stories" value="${esc(flt.q)}">${gm?`<label>Book<select id="bk"><option value="">All</option>${Object.entries(BOOK).sort((a,b)=>a[1]<b[1]?-1:1).map(([k,v])=>`<option value="${k}"${flt.bk===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:''}</div><p class="meta" id="cnt"></p><div class="go" id="rows"></div>${gm?'<h3>For your players</h3><p>Send them <a href="players.html">the players’ map</a>. It has no GM view, and the secrets, books and levels aren’t in the page at all.</p>':''}<h3>About this map</h3><p>One hex is about a day on foot, or 24 miles. Settlements sit at least four hexes apart, and no two places touch. The books don’t share a world, so most of the geography and links between them are invented here. The Northlands coast follows the Player’s Guide map. Stories are short summaries: run the adventures from the books.</p><p>Towns, villages and other friendly stops have a job board. It lists the nearest stories, each rated from Easy to Deadly. ${gm?'The rating comes from the level in the book. Town troubles and “any level” stories have no set level, so those ratings are estimates. In GM view you can also set a party level.':''} Tick one off and it’s crossed out everywhere. Your progress is saved in this browser only.</p><p>Tap empty hexes too. ${gm?'They have weather and something to meet.':'They have weather and their own terrain.'} Encounters, rumors and jobs are inspired by The Great Book of Random Tables and The Game Master’s Terrain Guide.</p>`);
+  open('Places',`<div id="find"><input id="q" type="search" placeholder="Search names and stories" aria-label="Search names and stories" value="${esc(flt.q)}">${gm?`<label>Book<select id="bk"><option value="">All</option>${Object.entries(BOOK).sort((a,b)=>a[1]<b[1]?-1:1).map(([k,v])=>`<option value="${k}"${flt.bk===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:''}</div><p class="meta" id="cnt"></p><div class="go" id="rows"></div>${gm?'<h3>For your players</h3><p>Send them <a href="players.html">the players’ map</a>. It has no GM view, and the secrets, books and levels aren’t in the page at all.</p>':''}<h3>About this map</h3><p>One hex is about 6 miles, and four hexes are a day on foot. The Long Road from Mara to Grayhaven takes 20 days. Settlements sit at least four hexes apart, and no two places touch. The books don’t share a world, so most of the geography and links between them are invented here. The Northlands coast follows the Player’s Guide map. Stories are short summaries: run the adventures from the books.</p><p>Towns, villages and other friendly stops have a job board. It lists the nearest stories, each rated from Easy to Deadly. ${gm?'The rating comes from the level in the book. Town troubles and “any level” stories have no set level, so those ratings are estimates. In GM view you can also set a party level.':''} Tick one off and it’s crossed out everywhere. Your progress is saved in this browser only.</p><p>Tap empty hexes too. ${gm?'They have weather and something to meet.':'They have weather and their own terrain.'} Encounters, rumors and jobs are inspired by The Great Book of Random Tables and The Game Master’s Terrain Guide.</p>`);
   const tag=o=>{const L=o.s.flatMap(a=>[a.d&&suits(a.d,a.lr)&&a.d,...(a.ld||[]).filter(d=>suits(d))]).filter(Boolean);if(!L.length)return KIND[o.k];const a=Math.min(...L),b=Math.max(...L);return a===b?pips(a):RANK[a]+' to '+RANK[b].toLowerCase()};
   const fill=()=>{const L=S.filter(match).sort((a,b)=>a.n.replace(/^The /,'')<b.n.replace(/^The /,'')?-1:1);$('cnt').textContent=L.length+(L.length===1?' place':' places')+(diff?' with '+(diff===1?'an easy':'a '+RANK[diff].toLowerCase())+' story':'')+(gm&&party?(diff?' for level ':' with something for level ')+party:'')+'. '+Object.keys(store.done).filter(isDone).length+' of '+TOTAL+' stories finished.';
     $('rows').innerHTML=L.map(o=>`<button class="row" data-go="${o.id}">${nm(o)}<span>${tag(o)}</span></button>`).join('');paint()};
@@ -359,7 +360,7 @@ function choose(c,r,move){sel={c,r};roll=0;const o=at[c+','+r];o?showSite(o):sho
   history.replaceState(null,'',o?'#'+o.id:location.pathname+location.search);
   if(move)focusOn(sel,o?20:0);else{const y=wy(r)*view.s+VH/2-view.y*view.s,x=wx(c,r)*view.s+VW/2-view.x*view.s;if((!wide()&&y>VH*.34)||(wide()&&x>VW-450))focusOn(sel);else paint()}}
 /* ---------- input ---------- */
-const clamp=()=>{view.s=Math.max(2.8,Math.min(VW/456,VH/149),Math.min(64,view.s));view.x=Math.max(0,Math.min(R3*W,view.x));view.y=Math.max(0,Math.min(1.5*H+20,view.y))};
+const clamp=()=>{view.s=Math.max(2.8,Math.min(VW/456,VH/HT),Math.min(64,view.s));view.x=Math.max(0,Math.min(R3*W,view.x));view.y=Math.max(0,Math.min(1.5*H+20,view.y))};
 const zoomAt=(k,x,y)=>{const a=(x-VW/2)/view.s+view.x,b=(y-VH/2)/view.s+view.y;view.s*=k;clamp();view.x=a-(x-VW/2)/view.s;view.y=b-(y-VH/2)/view.s;clamp();paint()};
 const hexAt=(x,y)=>{const X=(x-VW/2)/view.s+view.x,Y=(y-VH/2)/view.s+view.y,r0=Math.round(Y/1.5);let b=null,m=9;for(let r=r0-1;r<=r0+1;r++)for(let q=-1;q<2;q++){const c=Math.round(X/R3-.5*(r&1))+q,d=Math.hypot(wx(c,r)-X,wy(r)-Y);if(d<m){m=d;b=[c,r]}}
   if(view.s<15){let n=22/view.s,h=null;S.forEach(o=>{const d=Math.hypot(wx(o.c,o.r)-X,wy(o.r)-Y);if(d<n){n=d;h=[o.c,o.r]}});if(h)return h}

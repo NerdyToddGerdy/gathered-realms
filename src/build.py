@@ -1,5 +1,5 @@
 import math, random, heapq, json
-import data1, data2, data3, data4, greenwold as gw, files, campaigns
+import data1, data2, data3, data4, data5, greenwold as gw, files, campaigns
 D=36
 up=lambda pts:[(a,b+D) for a,b in pts]
 random.seed(11)
@@ -365,8 +365,249 @@ comps={}
 for a in SET: comps.setdefault(fd(a),[]).append(a)
 print('road networks with the west',len(comps),[c[:3] for c in comps.values()])
 
-# places whose text gives a distance have to match the scale: one hex is about a day on foot, 24 miles
-for a,b,n in [('archedsky','grayhaven',2),('mysteries','fairhaven',2),('drownedisle','elvesport',2)]: assert dist(P(a),P(b))<=n,(a,b,dist(P(a),P(b)))
+# the Far North runs along the whole top edge. It only fills open water, after everything else is laid out and with
+# its own noise, so it moves nothing. Places that need the sea, and river mouths, keep their water.
+keep=random.getstate(),dict(_g);random.seed(31);_g.clear()
+wet={k for s in sites if s['terr'] in('coast','sea','islet') and place[s['id']][1]<20 for n in [2 if s['terr']=='coast' else 4] for k in ter if dist(k,place[s['id']])<=n}
+wet|={k for p in rivers for e in (p[0],p[-1]) if ter[e]=='~' for k in [e]+nb(*e)}
+north={}
+for k in sorted(k for k in ter if ter[k]=='~' and k[1]<12 and k not in wet):
+    c,r=k;x=c+.5*(r&1);e=6.2+(fb(x,r,1,.09)-.5)*9+(fb(x,r,2,.4)-.5)*4;n=fb(x,r,7,.3)
+    if r<e: north[k]='m' if n>.66 and 1<r<e-1.5 else 't' if r>e-1.6 and n<.5 else 'h' if r>e-1.6 and n>.6 else 'n'
+ter.update({k:t for k,t in north.items() if k[1]<2 or any(x in north or ter[x]!='~' for x in nb(*k))})
+_g.clear();random.setstate(keep[0]);_g.update(keep[1])
+# ---------------- the outer lands ----------------
+# The map grows once everything above is final: TOP rows of snow and sea above it, BOT rows of sea and new land below it, and
+# then the places in data5, with their own seeds. Older places stay put (TOP rows further down), apart from those in `shift`.
+TOP,BOT=data5.TOP,data5.BOT;assert TOP%2==0
+dn=lambda k:(k[0],k[1]+TOP)
+OLDER=[s['id'] for s in sites];H0=H;H+=TOP+BOT
+ter={**{(c,r):'~' for r in range(H) for c in range(W)},**{dn(k):t for k,t in ter.items()}}
+place={i:dn(k) for i,k in place.items()};FIXED=dict(place)
+rivers=[[dn(k) for k in p] for p in rivers];rset={dn(k) for k in rset}
+roads=[[dn(k) for k in p] for p in roads];roadset={dn(k) for k in roadset}
+king=[dn(k) for k in king];KS={(dn(a),dn(b)) for a,b in KS};AVOID={dn(k) for k in AVOID}
+random.seed(41);_g.clear()
+low=lambda *p:[(c,r+TOP) for c,r in p]
+# Midgard joins the south end of the easternmost island; the strait beside it keeps the Flooded Land open to the sea
+MID=low((206,84),(233,84),(236,91),(246,94),(256,98),(259,105),(257,114),(251,121),(243,125),(233,125),(225,129),(215,127),(209,121),(203,117),(199,111),(201,105),(199,98),(203,92))
+WILDS=low((122,103),(131,101),(139,102),(149,102),(156,106),(157,113),(154,121),(146,125),(137,123),(128,121),(121,116),(118,109))
+SMALL=[((86,112),2.6,'j'),((81,109),1.7,'j'),((90,116),1.8,'j'),((92,109),1.5,'p'),((82,117),1.4,'j'),((181,113),4.2,'h'),((187,119),1.5,'p'),((52,118),5.2,'j'),((60,108),1.6,'p'),((108,124),1.8,'j'),((170,125),1.7,'j'),((28,112),1.9,'h'),((13,122),1.6,'j')]
+SMALL=[((c,r+TOP),w,z) for (c,r),w,z in SMALL]
+MTN=[(low((204,97),(206,103)),.9),(low((214,104),(217,109),(219,112)),1.4),(low((237,102),(242,105),(245,109)),1.5),(low((127,117),(130,115),(134,114)),1.3),(low((130,103),(134,102)),.7)]
+WOOD=[low((221,99),(233,99),(235,104),(230,106),(221,105)),low((221,90),(228,90),(228,96),(220,96)),low((231,92),(243,95),(241,101),(232,99)),low((205,101),(212,102),(211,107),(205,106)),low((132,102),(151,102),(151,110),(141,108),(133,106)),low((145,114),(153,114),(152,121),(145,121))]
+SAND=[low((203,110),(213,110),(216,115),(212,120),(205,117)),low((135,110),(143,110),(144,116),(136,116))]
+BOG=[((224,114+TOP),2.6),((227,119+TOP),1.6)]
+# The Far North is two lands of snow, one above each continent, with open sea between them and above the Great Sea.
+# The older belt of snow is cut back to them.
+NW=[(66,30),(67,19),(72,12),(80,8),(90,3),(99,7),(110,8),(117,2),(131,2),(138,7),(147,4),(157,1.5),(167,4),(171,11),(178,15),(177,23),(172,30)]
+NE=[(208,36),(205,22),(209,14),(217,13),(221,7),(229,8),(234,3),(244,4),(251,10),(249,18),(253,25),(246,36)]
+belt={dn(k) for k in north}
+for k in sorted(ter):
+    c,r=k;x=c+.5*(r&1)
+    if r>=TOP+18: continue
+    q=(x+(fb(x,r,21,.16)-.5)*12+(fb(x,r,22,.4)-.5)*4,r+(fb(x,r,23,.16)-.5)*9+(fb(x,r,24,.4)-.5)*3);s_=0<r and (inside(q,NW) or inside(q,NE)) and c<W-2
+    if k in belt and ter[k]!='~' and not s_: ter[k]='~'
+    elif ter[k]=='~' and s_ and (r<TOP+1 or c>=189 or k in belt):
+        n=fb(x,r,7,.17);ter[k]='m' if n>.63 else 'f' if n<.27 and r>3 else 'h' if n<.31 else 't' if n<.36 else 'n'
+old={k:t for k,t in ter.items() if t!='~'}
+around=lambda k,n:[(c,r) for r in range(k[1]-n,k[1]+n+1) for c in range(k[0]-n-1,k[0]+n+2) if dist((c,r),k)<=n]
+sealike={k for s in sites if s['terr'] in('coast','sea','islet') for k in around(place[s['id']],2)}
+for k in sorted(k for k in ter if ter[k]=='~'):
+    c,r=k;x=c+.5*(r&1);n=fb(x,r,7,.35);w=lambda s,a:(x+(fb(x,r,s,.33)-.5)*a,r+(fb(x,r,s+1,.33)-.5)*a)
+    if r<TOP+18: continue
+    if r<TOP+82 or r>H-2 or k in sealike: continue
+    q=w(1,3.6);z=None
+    for o,rad,t in SMALL:
+        if math.hypot(q[0]-o[0],(q[1]-o[1])*.87)<rad: z=t if n<.6 else 'p'
+    if inside(q,MID) or inside(q,WILDS):
+        z='f' if n>.62 else 'h' if n<.35 else 'p'
+        if 244+TOP*0<x and r>96+TOP: z='g' if n>.4 else 'h'                 # the Rothenian Plain
+        if any(inside(q,l) for l in WOOD): z='f'
+        if any(inside(q,l) for l in SAND): z='e'
+        if any(math.hypot(q[0]-o[0],q[1]-o[1])<rad for o,rad in BOG): z='w'
+        d=min(dpoly((x+(q[0]-x)*.5,r+(q[1]-r)*.5),l)/rad for l,rad in MTN)
+        if d<1: z='m'
+        elif d<1.7 and z in 'pfg': z='h'
+    if z: ter[k]=z
+for k in list(ter):                                  # drop specks and pinholes, in the new part only
+    if k in old or k[1]>H-2: continue
+    n=[ter[x] for x in nb(*k)]
+    if ter[k]!='~' and n.count('~')>=5: ter[k]='~'
+    if ter[k]=='~' and n.count('~')==0 and k not in sealike: ter[k]='p'
+# ---------------- broken coasts ----------------
+# The eastern continent, Midgard, the Wilderlands and the snow above them were drawn as plain outlines. This breaks
+# them into bays, headlands and islands, bends the two long ranges, and joins the continent to the Far North.
+# Sites, roads, rivers and the water that ports need are left alone, and so is everything west of column 112.
+random.seed(43);_g.clear()
+CAPE=[([(213,18),(216,24),(214,32)],3.4),([(219,22),(221,30)],1.6),([(251,34),(256,26)],2.0),([(201,86),(194,92)],1.8),([(256,128),(259,137)],1.8),([(212,137),(205,142)],1.8),([(232,138),(236,143)],1.5),
+ ([(193,104),(194,107)],1.7),([(191,113),(192,114)],1.2),([(248,96),(250,98)],1.2),([(243,142),(246,143)],1.1),([(193,45),(192,49)],1.4),([(190,53),(190,54)],1.0),([(256,103),(258,104)],1.0),([(121,112),(114,109)],1.5),([(150,134),(157,140)],1.6),([(118,134),(119,136)],1.3),([(162,118),(163,121)],1.3)]
+BAYS=[([(195,52),(206,55)],2.0),([(196,64),(203,65)],1.6),([(261,43),(249,47)],2.0),([(240,24),(238,35)],1.9),([(195,121),(206,119)],1.7),([(220,146),(221,134)],1.7),([(248,146),(245,133)],2.0),([(262,117),(250,119)],2.0),([(242,88),(248,101),(262,100)],1.6),([(229,22),(228,30)],1.5),
+ ([(133,144),(136,134)],1.7),([(159,127),(149,128)],1.6),([(116,124),(124,125)],1.5),([(140,112),(141,121)],1.4)]
+mine=lambda c,r:c>=189 or (c>66 and r<TOP) or (112<=c<=165 and r>=TOP+92)
+hold=set();wetk=set()
+for s in sites:
+    k=place[s['id']];hold|={x for x in around(k,1) if ter.get(x,'~')!='~'}
+    if s['terr'] in('coast','sea','islet'): wetk|={x for x in around(k,2) if ter.get(x)=='~'}
+for l in roads+rivers+[king]:
+    for k in l:
+        if ter[k]!='~': hold|={x for x in [k]+nb(*k) if ter.get(x,'~')!='~'}
+        else: wetk|=set([k]+nb(*k))
+for l in rivers:
+    if ter[l[-1]]=='~': wetk|={x for x in around(l[-1],2) if ter.get(x)=='~'}
+wetk={k for k in wetk if ter.get(k)=='~'};was=dict(ter)
+far={};fro={}                                        # hexes to the old coast, and the nearest old land
+for L in (True,False):
+    q=[k for k in ter if (was[k]!='~')==L and any(x in was and (was[x]!='~')!=L for x in nb(*k))]
+    for k in q: far[k]=.5;fro[k]=k if L else next(x for x in nb(*k) if x in was and was[x]!='~')
+    for k in q:
+        for x in nb(*k):
+            if x in was and x not in far and (was[x]!='~')==L: far[x]=far[k]+1;fro[x]=fro[k];q.append(x)
+for k in sorted(ter):
+    c,r=k
+    if not mine(c,r) or k in hold or k in wetk or not 0<c<W-2 or not 0<r<H-2: continue
+    x=c+.5*(r&1);v=(far[k] if was[k]!='~' else -far[k])+(fb(x,r,1,.085)-.5)*20+(fb(x,r,2,.3)-.5)*9-max(0,x-249)*1.3*fb(x,r,5,.13)-max(0,r-H+13)*1.3*fb(x,r,6,.13)-max(0,8-r)*1.5*fb(x,r,8,.13)
+    p=(x+(fb(x,r,3,.3)-.5)*5,r+(fb(x,r,4,.3)-.5)*5)
+    if any(dpoly(p,l)<w for l,w in CAPE): v+=30
+    if any(dpoly(p,l)<w for l,w in BAYS): v-=30
+    if v<=0: ter[k]='~'
+    elif was[k]=='~':
+        z=was[fro[k]];n=fb(x,r,7,.35)
+        ter[k]='h' if n<.36 else z if z not in 'mla' else 'p'
+        if r<TOP+17+(n-.5)*12 and ter[k] not in 'nt': ter[k]='n' if r<TOP+9 else 't'
+for k in sorted(k for k in ter if mine(*k)):          # bend the ranges; the King's Road keeps its passes
+    c,r=k;x=c+.5*(r&1)
+    if not(c>=200 and TOP+12<r<TOP+76) or k in hold or was[k] in '~la' or ter[k]=='~': continue
+    e=min(1,abs(r-73)/9);o=round((fb(x*.4,r,11,.12)-.5)*24*e);u=(c+o,r)
+    z=was.get(u,'~')
+    if z in '~la': continue
+    if z=='m' and fb(x,r,12,.3)>.6: z='h'
+    ter[k]=z
+seen=set()                                            # fill ponds that were cut off, and drop specks
+for k in sorted(k for k in ter if ter[k]=='~' and mine(*k)):
+    if k in seen: continue
+    q=[k];seen.add(k)
+    for a in q:
+        for x in nb(*a):
+            if x in ter and ter[x]=='~' and x not in seen: seen.add(x);q.append(x)
+    if len(q)<40 and not wetk&set(q):
+        for a in q: ter[a]='p'
+for k in sorted(k for k in ter if mine(*k) and ter[k]!='~' and k not in hold):
+    if sum(ter.get(x,'~')=='~' for x in nb(*k))>=5: ter[k]='~'
+# ---------------- distances the books give ----------------
+# A hex is 6 miles, four to a day, so that the Long Road takes the 20 days its book says. These older places were
+# laid out for 24 miles a hex. Each moves to the hex nearest its target that is the right distance away.
+def links_():
+    adj={}
+    for l in roads:
+        for a,b in zip(l,l[1:]): adj.setdefault(a,set()).add(b);adj.setdefault(b,set()).add(a)
+    return adj
+def byroad(src):
+    adj=links_();D={src:0};q=[src]
+    for k in q:
+        for x in adj.get(k,()):
+            if x not in D: D[x]=D[k]+1;q.append(x)
+    return D
+was_=[set(x) for x in (byroad(P(a)) for a in SET)];net={a:frozenset(b for b in SET if P(b) in was_[i]) for i,a in enumerate(SET)}
+def uproot(i):                                       # take up a town's roads, and join again any towns that cuts off
+    global roads,roadset
+    o=P(i);roads=[l for l in roads if o not in(l[0],l[-1])];roadset={k for l in roads for k in l};gone_.add(i)
+    for a in SET:
+        if a in gone_: continue
+        D=byroad(P(a))
+        for d,b in sorted((dist(P(a),P(b)),b) for b in net[a] if b not in gone_ and b!=a):
+            if P(b) not in D and d<40 and addroad(a,b,d*2+6): D=byroad(P(a))
+gone_=set()
+def shift(i,test,to,extra=lambda k:True):
+    if byid[i]['settle'] and byid[i]['terr']!='islet' and i not in gone_: uproot(i)
+    s=byid[i];o=place.pop(i);c,r=to
+    busy=roadset|rset|set(king)
+    for k in sorted(ter,key=lambda k:(dist(k,to),k)):
+        if k not in busy and extra(k) and test(k) and ok(k,s): break
+    else: raise SystemExit('nowhere at the right distance for '+i)
+    place[i]=k;AVOID.discard(o);AVOID.add(k) if not s['settle'] else None
+    stamp([s]);print('rescaled',i,o,'->',k)
+d_=lambda a,lo,hi=None:lambda k:lo<=dist(k,P(a))<=(hi or lo)
+T=dn
+shift('archedsky',d_('grayhaven',4),place['archedsky'],lambda k:ter[k] in 'hpg')
+shift('mysteries',d_('fairhaven',4),place['mysteries'])
+shift('drownedisle',d_('elvesport',8),(191,70))
+shift('millard',d_('ironhill',2),place['millard'])
+shift('numidin',d_('fairhaven',10,13),(113,109),lambda k:ter[k]!='~')
+shift('wraithwater',d_('fairhaven',8,12),place['wraithwater'])
+shift('goldenleaf',lambda k:dist(k,P('sarn'))>=11 and dist(k,P('fairhaven'))<=12,(120,89))
+shift('ironcask',d_('fairhaven',27,29),(141,95),lambda k:ter[k] in 'hm')
+far_=lambda k,skip:min(dist(k,P(b)) for b in place if byid[b]['settle'] and b!=skip)
+shift('lakeofdust',lambda k:far_(k,'temelpa')>=10,(126,82),lambda k:ter[k]=='e')
+shift('temelpa',d_('lakeofdust',10),(130,92),lambda k:ter[k]!='~')
+shift('orlanoko',lambda k:far_(k,'orlanoko')>=20,(52,132),lambda k:ter[k] in 'jw')
+def along(a,i,lo,hi,to,terr):
+    uproot(i);D=byroad(P(a));shift(i,lambda k:lo<=min((D[x]+dist(k,x) for x in around(k,7) if x in D),default=0)<=hi,to,lambda k:ter[k] in terr)
+    l=path(P(i),lambda k:k in D,lambda a,b:None if ter[b] in '~l' else 1+(2 if b in AVOID else 0));roads.append(l);roadset.update(l);deg[i]=1   # one spur, ending where it meets a road, so it's no short cut
+along('goldensprings','barrenridge',108,113,(150,45),'h')
+along('outland','palace',37,45,(169,78),'pghf')
+shift('monastery',d_('palace',8),(160,62),lambda k:ter[k] in 'mh')
+for i in('temelpa','wraithwater'):                       # new roads for the towns that moved
+    n=0
+    for d,b in sorted((dist(P(i),P(b)),b) for b in SET if b!=i and b not in gw.PRINTED):
+        if n<2 and d<19 and addroad(i,b,d*2+4): n+=1
+NEWS=[dict(a) for a in data5.S];sites+=NEWS;byid.update({s['id']:s for s in NEWS})
+for s in sorted(NEWS,key=lambda s:(not s['settle'],rank.get(s['terr'],3),-s.get('pop',0))):
+    best=None
+    for k in around((round(s['c']),round(s['r'])+TOP),11):
+        if k not in ter: continue
+        d=math.hypot(k[0]+.5*(k[1]&1)-s['c'],(k[1]-TOP-s['r'])*.87)
+        if d<=9 and (not best or d<best[0]) and ok(k,s): best=(d,k)
+    if not best: raise SystemExit('cannot place '+s['id'])
+    place[s['id']]=best[1]
+    if best[0]>3: print('moved',s['id'],round(best[0],1),(s['c'],s['r']),'->',(best[1][0],best[1][1]-TOP))
+stamp(NEWS)
+# rivers: the one that reached the sea where Midgard now begins runs on through Zobeck, and two more
+flow=lambda a,b:None if ter[b]=='~' else 1+(3 if ter[b] in 'mv' else .8 if ter[b]=='h' else 0)+g(b[0],b[1],779)*2+(6 if b in place.values() and b!=P('zobeck') else 0)
+def runs(src,*vias,end):
+    p=[src]
+    for v in vias: p+=path(p[-1],lambda k:k==v,flow)[1:]
+    on={p[-1]};q=[p[-1]]                              # its own land only, not an island offshore
+    for k in q:
+        for x in nb(*k):
+            if x in ter and ter[x]!='~' and x not in on: on.add(x);q.append(x)
+    e=min((k for k in on if k[1]>H0+4 and any(ter[x]=='~' for x in nb(*k))),key=lambda k:dist(k,(end[0],end[1]+TOP)))
+    p+=path(p[-1],lambda k:k==e,flow)[1:];p+=path(e,lambda k:ter[k]=='~',lambda a,b:1)[1:];return p
+cut=[p for p in rivers if p[-1] not in old and ter[p[-1]]!='~' and p[-1][1]>TOP+80]
+assert len(cut)==1,cut
+for p in cut: p+=runs(p[-1],P('zobeck'),end=(236,125))[1:];rset.update(p)
+for a,e in(((217,107),(199,111)),((131,114),(157,111))):
+    a=min((k for k in ter if ter[k] in 'mh'),key=lambda k:dist(k,(a[0],a[1]+TOP)));p=runs(a,end=e);rivers.append(p);rset.update(p)
+# roads between the new settlements, and on to the older ones where there's land
+AVOID|={place[s['id']] for s in NEWS if not s['settle']}
+NS=[s['id'] for s in NEWS if s['settle']];SET+=NS
+for a in NS: par[a]=a;deg[a]=0
+F=sorted((dist(P(a),P(b)),a,b) for a in NS for b in SET if a!=b and not b in gw.PRINTED and (b not in NS or a<b) and {a,b}!={'stannasgard','wolfheim'} and dist(P(a),P(b))<19)   # those two are a sea voyage apart
+for d,a,b in F:
+    if fd(a)!=fd(b) and addroad(a,b,d*2+4): par[fd(a)]=fd(b)
+for d,a,b in F:
+    if d<=7 and deg[a]<3 and deg[b]<3 and not any(P(a) in p and P(b) in p for p in roads): addroad(a,b,d+3)
+# distances given in the new books: three days home, over three hundred miles by sea, and near Chentoufi
+def bysea(a,b):
+    q=[x for x in [P(a)]+nb(*P(a)) if ter[x] in '~s'];D={x:1 for x in q};end=set(nb(*P(b)))|{P(b)}
+    for k in q:
+        if k in end: return D[k]+1
+        for x in nb(*k):
+            if x in ter and x not in D and ter[x] in '~s': D[x]=D[k]+1;q.append(x)
+    return 0
+# hexes between places whose books say how far apart they are, at 6 miles a hex and four hexes a day
+STATED=[('mara','grayhaven','road',78,82,'20 days on the Long Road (SG1, PDF pages 3 and 8)'),('archedsky','grayhaven','',4,4,'a day'),('mysteries','fairhaven','',4,4,'a day'),('drownedisle','elvesport','',8,9,'50 miles offshore'),
+ ('millard','ironhill','',2,2,"an hour's ride; two is the closest allowed"),('numidin','fairhaven','',8,16,'a few days'),('wraithwater','fairhaven','',8,16,'a few days'),('sarn','fairhaven','',8,8,'two days'),('goldenleaf','sarn','',10,20,'a few days, then more by road'),
+ ('ironcask','fairhaven','',27,29,'a week'),('lakeofdust','temelpa','',10,10,'60 miles'),('barrenridge','goldensprings','road',104,120,'four weeks by wagon'),('outland','palace','road',36,46,'ten days'),('monastery','palace','',8,8,'two days'),
+ ('silvermeade','tor','',3,4,'20 miles'),('canithpass','travelersrespite','',4,4,'a day'),('shadowdelve','tumbledowns','',12,16,'three or four days'),('stannasgard','wolfheim','sea',51,64,'over 300 miles by sea')]
+wrong=[]
+for a,b,how,lo,hi,said in STATED:
+    n=byroad(P(a)).get(P(b),0) if how=='road' else bysea(a,b) if how=='sea' else dist(P(a),P(b))
+    print(' ',a,b,how or 'direct',n,'hexes |',said)
+    if not lo<=n<=hi: wrong.append((a,b,n,said))
+assert not wrong,wrong
+assert dist(P('ghulmim'),P('chentoufi'))<=4
+moved_={i for i in OLDER if place[i]!=FIXED[i]};assert not moved_&gw.PRINTED,moved_&gw.PRINTED;print('moved for distance',len(moved_))
 # split roads into unique segments
 seg=set()
 for p in roads:
@@ -386,17 +627,6 @@ while left:
         if not n:break
         l.append(n[0]);take(b,n[0]);b=n[0]
     lines.append(l)
-# the Far North runs along the whole top edge. It only fills open water, after everything else is laid out and with
-# its own noise, so it moves nothing. Places that need the sea, and river mouths, keep their water.
-keep=random.getstate(),dict(_g);random.seed(31);_g.clear()
-wet={k for s in sites if s['terr'] in('coast','sea','islet') and place[s['id']][1]<20 for n in [2 if s['terr']=='coast' else 4] for k in ter if dist(k,place[s['id']])<=n}
-wet|={k for p in rivers for e in (p[0],p[-1]) if ter[e]=='~' for k in [e]+nb(*e)}
-north={}
-for k in sorted(k for k in ter if ter[k]=='~' and k[1]<12 and k not in wet):
-    c,r=k;x=c+.5*(r&1);e=6.2+(fb(x,r,1,.09)-.5)*9+(fb(x,r,2,.4)-.5)*4;n=fb(x,r,7,.3)
-    if r<e: north[k]='m' if n>.66 and 1<r<e-1.5 else 't' if r>e-1.6 and n<.5 else 'h' if r>e-1.6 and n>.6 else 'n'
-ter.update({k:t for k,t in north.items() if k[1]<2 or any(x in north or ter[x]!='~' for x in nb(*k))})
-_g.clear();random.setstate(keep[0]);_g.update(keep[1])
 # shallow water
 for k in list(ter):
     if ter[k]=='~' and any(ter[x] not in '~s' for x in nb(*k)): ter[k]='s'
@@ -424,11 +654,11 @@ for s in sites:
     for x in data2.X+data3.X+data4.X:
         if x['host']==s['id']: o['s'].insert([q['title'] for q in data3.X+data4.X if q['host']==x['host'] and q['first']].index(x['title']) if x.get('first') else 99,dict(t=x['title'],b=x['book'],p=x['page'],lv=x['lv'],lr=rng(x['lv']),say=x['say'],gm=x['gm'])); o['l']+= [q for q in x['links'] if q not in o['l']]
     out.append(o)
-M=dict(w=W,h=H,t=[''.join(ter[c,r] for c in range(W)) for r in range(H)],rivers=[[list(k) for k in p] for p in rivers],roads=[[list(k) for k in p] for p in lines],king=[list(k) for k in king],sites=out,books=data4.BOOK,files=files.FILES,camps=campaigns.L)
+M=dict(w=W,h=H,y0=TOP,t=[''.join(ter[c,r] for c in range(W)) for r in range(H)],rivers=[[list(k) for k in p] for p in rivers],roads=[[list(k) for k in p] for p in lines],king=[list(k) for k in king],sites=out,books=data4.BOOK,files=files.FILES,camps=campaigns.L)
 
 # difficulty ratings
 import ratings
-ratings.STORY.update(data4.RATE)
+ratings.STORY.update(data4.RATE)   # data5 adds to the same table
 ratings.apply(M['sites'])
 
 lost={a['b'] for s in M['sites'] for a in s['s']}-set(files.FILES)

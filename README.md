@@ -1,12 +1,12 @@
 # The Gathered Realms
 
-One fantasy overworld with 434 places and 497 stories, drawn from a shelf of RPG adventure books. Tap a hex to read its story, GM secrets, source book and page.
+One fantasy overworld with 477 places and 558 stories, drawn from a shelf of RPG adventure books. Tap a hex to read its story, GM secrets, source book and page.
 
 - `index.html`: the players' map, and what visitors to the site see. It has no GM view, and the secrets aren't in the file. (They are still in this repo.)
 - `gm.html`: the full map. It opens in GM view, with secrets, party level, links between stories, and the PDF (book, page and file name) behind each one. Switch to player view to hide them. **Campaigns** draws a campaign's path on the map: green for finished stretches, dashed for what's left.
 - `players.html`: the old address of the players' map. It redirects to `index.html`.
 
-One hex is about a day on foot (24 miles), and a scale on the map shows it.
+One hex is about 6 miles, four hexes are a day on foot, and a scale on the map shows it.
 
 Settlements have a job board of nearby stories that you can filter by difficulty. Finished stories are crossed out, and progress is saved in the browser (`localStorage`).
 
@@ -14,7 +14,7 @@ Settlements have a job board of nearby stories that you can filter by difficulty
 
 The pages are generated, so edit the files in `src/`:
 
-- `data1.py`, `data2.py`, `data3.py`, `data4.py`: places and stories (`data4.py` is the west: the Greenwold and the Great Sea)
+- `data1.py`, `data2.py`, `data3.py`, `data4.py`: places and stories (`data4.py` is the west: the Greenwold and the Great Sea), `data5.py` (the outer lands: the new north, the Wilderlands and Midgard)
 - `greenwold.py`: coast, roads and rivers traced from the printed Greenwold and Great Sea maps
 - `campaigns.py`: the campaigns and the order of their stops
 - `ratings.py`: difficulty ratings

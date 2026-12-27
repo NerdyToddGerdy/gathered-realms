@@ -34,8 +34,12 @@ These are his requests. Treat them as requirements.
 13. Roads and places in the Greenwold and the Great Sea match the printed maps. The Broken Tower is off the beaten path, and the Long Road goes north of it.
 14. GM view shows the PDF behind each story clearly: book, page and file name, at the top of the story. The GM page opens in GM view.
 15. Campaign paths can be chosen on the GM map, showing both what is finished and what is still available. Only books that tell one story over several places are listed; collections of separate adventures are not.
-16. The Far North runs across the whole top of the map.
-17. The scale is on the screen, and places whose story gives a distance match it. The Monastery of the Arched Sky is a day from Grayhaven, so it is two hexes away, the closest two places may be.
+16. The Far North is two lands of snow, one above each continent, with its adventures split between them. It doesn't run across the whole map, and there is open sea above the Great Sea. (It once ran along the whole top edge.)
+17. The scale is on the screen, and places whose story gives a distance match it. The Long Road from Mara to Grayhaven takes 20 days (it is 78 hexes), so a hex is 6 miles and four are a day on foot. Before that, a hex was a day. All the books were searched for distances, and 14 older places moved to fit.
+18. The Greenwold and the Great Sea must not move. The rest isn't set in stone. The map may be extended north for anything cold and south for anything else, and the easternmost island may grow.
+19. The eastern continent must not look like a smooth oval. Its coast has bays, headlands and islands, and its ranges wander.
+
+Distances that still don't fit: the King's Road is 408 miles with eleven garrisons, about 37 miles apart, where its book says 50. The road from the Outland Keep to the king is 11½ days where the book says 10. Margrave Millard's manse is an hour from Iron Hill in its book, and two hexes (half a day) here, the closest two places may be.
 
 He gave no preferences about code style, commits or testing.
 
@@ -49,6 +53,7 @@ Generated pages: **never edit `index.html`, `gm.html` or `players.html` by hand.
 | `src/data2.py` | Adventures from the first batch of PDFs. `S` = own hex, `X` = placed inside an existing settlement |
 | `src/data3.py` | Adventures from the second batch, same `S` and `X`. `N(x, y)` converts pixels on the Player's Guide map to hexes |
 | `src/data4.py` | The third batch: the Great Sea, Greenwold, Silverdales and Ardentia, plus one-shots placed on the older map. Also its book titles and ratings |
+| `src/data5.py` | The fourth batch: the new north, the Wilderlands, the southern seas, Midgard, and additions to older land |
 | `src/greenwold.py` | Coast, woods, mountains, roads, rivers and islands traced from the printed maps |
 | `src/campaigns.py` | Campaigns and the order of their stops |
 | `src/files.py` | The PDF file name for each book code |
@@ -57,7 +62,7 @@ Generated pages: **never edit `index.html`, `gm.html` or `players.html` by hand.
 | `check_views.py` | Browser check: opens every place in both views at three screen sizes |
 | `src/page.html` | All CSS, markup and JavaScript. `/*DATA*/` is replaced with the map data |
 
-- Grid: 262 x 98 (the older map is the eastern 128 columns), pointy-top hexes, odd rows shifted right. Drawn on a canvas.
+- Grid: 262 x 146: 14 rows of new snow, the 98 rows of the earlier map (whose older half is the eastern 128 columns), then 34 rows of new south, pointy-top hexes, odd rows shifted right. Drawn on a canvas.
 - Fields on a story: `t` title, `say` player-facing text, `gm` secret, `b` book code, `p` PDF page, `lv`/`lr` book level and its range, `d` difficulty 1-5, `leads`/`ld` town troubles and their difficulty, `i` ID, `ot` the book's own title when the place name was invented.
 - A story counts as a job if it has `d`. `build.py` sets `d` on every story that has `gm` text.
 - Progress is in `localStorage` under `gathered-realms`: `done`, `seen`, `party`, `diff`, `camp` (the campaign path showing). Both pages share it in the same browser.
@@ -92,7 +97,8 @@ Unless marked "Todd", Claude made these while building. They can be changed.
 
 - First two batches: all 26 different PDFs are used: 24 as story sources, the Great Book of Random Tables for encounters, rumors and odd jobs, and the Prepared 2 map pack for page references. Todd sent 28 files; two were repeats.
 - Third batch: 116 books and adventures from the `DND` folder. Left out because they hold no story: character sheets, stat, spell and item cards, cheat sheets, DM screens, map packs, rules supplements, level adjustment guides, and duplicate or Pathfinder editions. There is no Wondrous One-Shot 67 in the folder.
-- 434 places, 174 of them settlements, holding 497 stories.
+- Fourth batch: 40 books from the `DND` folder in Todd's Google Drive that weren't on the map: Warlock Lairs 41 to 60, seven issues of Kobold Quarterly with a complete adventure in them (13, 14, 16, 17, 18, 20 and 23), four D&D Adventure Club files, Book of Beginnings and eight single adventures. Left out because they hold no complete adventure: the other sixteen Kobold Quarterlies, Endless Encounters (random dungeon tables), Playing One-on-One, NoteQuest, the single-sheet templates, and books of monsters, characters, treasure and tables.
+- 477 places, 192 of them settlements, holding 558 stories.
 - 510 things to finish: 360 adventures and 150 town troubles.
 - Pan, zoom, small world map, search, book filter, place list, deep links such as `#halfstead`, keyboard control, light and dark themes.
 - Job boards, crossed-out stories (on boards, story pages, lists and map labels), difficulty, party level, GM and player views.

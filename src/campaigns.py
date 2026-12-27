@@ -21,4 +21,6 @@ C('r3','Rule of Three','The three liches can be hunted in any order.','brennan.R
 C('ns','Northlands Saga','Levels 1 to 4, in Jarl Olaf’s service. Two books long.','halfstead.SR5','silvermeade.SR5','tor.SR24','icepalace.SI6')
 C('lc','The Lost Caravan','Levels 5 to 6, on the trail of a princess lost for fifty years.','palace.TQ84','monastery.TQ88','laketon.TQ96','outland.TQ108')
 C('dp','Dungeons+Pop','Levels 1 to 5.','telltale.DP1','derrymead.DP9','grimfate.DP19')
+C('ac','D&D Adventure Club','Level 2. Nine short adventures written for children, in three sets of three. The Murk is an optional extra after them.',
+ 'tumbledowns.A13','tumbledowns.A113','tumbledowns.A122','tumbledowns.A73','tumbledowns.A713','tumbledowns.A723','tumbledowns.A103','shadowdelve.A1014','shadowdelve.A1024')
 C('oi','The Secret of Oki Island','Levels 1 to 4, a solo voyage.','portplenty.OI10','brigandsbay.OI50','flotsam.OI77','okiisland.OI96')
