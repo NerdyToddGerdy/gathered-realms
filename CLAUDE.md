@@ -24,7 +24,8 @@ There is no unit test suite, linter, package manager or CI. After a change, rebu
 - `data1.py`: towns from *Fantasy Towns*, via `t(...)`. Trailing positional strings are the town's `leads` (job board entries).
 - `data2.py`: adventure sites via `s(...)`, and extra stories hosted in an existing place via `x(host, ...)`.
 - `data3.py`: the same helpers for the enlarged map, with different signatures (`s` takes a `(col,row)` tuple). `N(X,Y)` converts Player's Guide map pixels to hex coordinates.
-- `data4.py`: the west (Great Sea, Greenwold, Silverdales, Ardentia), plus a few additions to the older map. Coordinates are absolute on the finished, wider map; `G` and `I` convert pixels of the two source maps and `E` takes a hex on the older map. It also holds the titles of its book codes (`BOOK`, GM page only), the difficulty of its "Any" stories (`d=`), and `LONG`, the roads drawn first.
+- `data4.py`: the west (Great Sea, Greenwold, Silverdales, Ardentia), plus a few additions to the older map. Coordinates are absolute on the finished, wider map; `G` and `I` convert pixels of the two source maps and `E` takes a hex on the older map. It also holds the titles of its book codes (`BOOK`, GM page only), the difficulty of its "Any" stories (`d=`), and `LONG`, the computed roads drawn first.
+- `greenwold.py`: coast, woods, mountains, roads, rivers and islands traced from the two printed maps, in the same pixels as `G` and `I`. The build follows these hex by hex. Only places missing from the printed Greenwold map get computed roads (`PRINTED`), and those stay away from the Broken Tower.
 - `ratings.py`: difficulty 1–5, computed from a story's level range. `STORY` overrides that by `(place, book)`; `TOWN` has one digit per lead.
 
 ### Coordinates and placement
@@ -56,7 +57,7 @@ Story IDs are `<place id>.<book code><page>`, with `.<n>` appended for the nth l
 - Stories from `P2` also need a battle map page in `MAPS`.
 - Adding or removing a lead: update that town's digits in `TOWN` (the build asserts the counts match).
 - A story rated "any level" generally needs a `STORY` entry; without one it is rated from the range 1–20.
-- The place and story counts (436 and 497) are hard-coded in `README.md` and the `page.html` meta tags.
+- The place and story counts (434 and 497) are hard-coded in `README.md` and the `page.html` meta tags.
 
 ## Content rules
 

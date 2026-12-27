@@ -31,6 +31,7 @@ These are his requests. Treat them as requirements.
 10. For the third batch (the `DND` folder): add all the PDFs, reuse places where it makes sense, and add hex versions of the Greenwold and the Great Sea west of the existing map, so that the old map lies east of the Greenwold.
 11. The Wondrous One-Shots don't have to be in the Greenwold.
 12. The Greenwold and the older map are one landmass, with no water between them.
+13. Roads and places in the Greenwold and the Great Sea match the printed maps. The Broken Tower is off the beaten path, and the Long Road goes north of it.
 
 He gave no preferences about code style, commits or testing.
 
@@ -44,6 +45,7 @@ Generated pages: **never edit `index.html`, `gm.html` or `players.html` by hand.
 | `src/data2.py` | Adventures from the first batch of PDFs. `S` = own hex, `X` = placed inside an existing settlement |
 | `src/data3.py` | Adventures from the second batch, same `S` and `X`. `N(x, y)` converts pixels on the Player's Guide map to hexes |
 | `src/data4.py` | The third batch: the Great Sea, Greenwold, Silverdales and Ardentia, plus one-shots placed on the older map. Also its book titles and ratings |
+| `src/greenwold.py` | Coast, woods, mountains, roads, rivers and islands traced from the printed maps |
 | `src/ratings.py` | Difficulty rules, plus hand-set ratings |
 | `src/build.py` | Terrain, placement, rivers, roads, then writes both pages |
 | `check_views.py` | Browser check: opens every place in both views at three screen sizes |
@@ -62,7 +64,9 @@ Unless marked "Todd", Claude made these while building. They can be changed.
 |---|---|
 | Settlements at least 4 hexes apart, any two places at least 2 | Turns requirement 2 into a rule the build measures and prints |
 | Geography and links between books are mostly invented | The books don't share a world. The Northlands coast and towns do follow the Player's Guide map |
-| The Greenwold and Great Sea follow the maps in Caravan of Peril and The Star Tide | Todd asked for hex versions of them. Coasts and city positions are approximate |
+| The Greenwold and Great Sea follow the maps in Caravan of Peril and The Star Tide | Todd asked for hex versions of them. Coast, roads and rivers are traced in `src/greenwold.py`; labelled places are within about a hex or two of their printed spot |
+| The Blazing Isles and Giant's Spur are placed by the Greenwold coast, not by Great Sea pixels | The two printed maps disagree on scale there |
+| Mara stands where the Long Road leaves the printed map | The books only say it is east of the Greenwold |
 | The Silverdales, Ardentia and the south of the new land are invented positions | No map in the PDFs joins them to the Greenwold |
 | Brime, Knave Hill, Rutland and Lonely Cove moved to the south coast | Their stories need the sea, and the channel they stood on was filled in (requirement 12) |
 | One-shots that name no Greenwold location are mostly on the older map | Todd |
@@ -82,7 +86,7 @@ Unless marked "Todd", Claude made these while building. They can be changed.
 
 - First two batches: all 26 different PDFs are used: 24 as story sources, the Great Book of Random Tables for encounters, rumors and odd jobs, and the Prepared 2 map pack for page references. Todd sent 28 files; two were repeats.
 - Third batch: 116 books and adventures from the `DND` folder. Left out because they hold no story: character sheets, stat, spell and item cards, cheat sheets, DM screens, map packs, rules supplements, level adjustment guides, and duplicate or Pathfinder editions. There is no Wondrous One-Shot 67 in the folder.
-- 436 places, 174 of them settlements, holding 497 stories.
+- 434 places, 174 of them settlements, holding 497 stories.
 - 510 things to finish: 360 adventures and 150 town troubles.
 - Pan, zoom, small world map, search, book filter, place list, deep links such as `#halfstead`, keyboard control, light and dark themes.
 - Job boards, crossed-out stories (on boards, story pages, lists and map labels), difficulty, party level, GM and player views.

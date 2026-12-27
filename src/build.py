@@ -1,5 +1,5 @@
 import math, random, heapq, json
-import data1, data2, data3, data4
+import data1, data2, data3, data4, greenwold as gw
 D=36
 up=lambda pts:[(a,b+D) for a,b in pts]
 random.seed(11)
@@ -247,26 +247,20 @@ roads=[[sh(k) for k in p] for p in roads];roadset={sh(k) for k in roadset}
 king=[sh(k) for k in king];KS={(sh(a),sh(b)) for a,b in KS}
 random.seed(23);_g.clear()
 gl=lambda *p:[G(*x) for x in p]
-GREEN=gl((640,30),(600,60),(585,130),(640,170),(690,200),(760,260),(820,330),(850,420),(815,500),(870,560),(1000,560),(1080,600),(1060,660),(1000,720),(960,755),(880,765),(800,715),(725,700),(690,755),(760,790),(870,790),(900,815),(850,840),(730,830),(705,880),(770,930),(850,980),(890,1040),(930,1085),(1000,1110),(1090,1130),(1130,1175),(1080,1230),(1040,1300),(1050,1400),(1020,1480),(970,1560),(960,1650),(1000,1750),(1080,1815),(1350,1790),(1500,1815),(1700,1810),(1900,1810),(2020,1760),(2085,1650),(2060,1480),(2110,1400),(2100,1250),(2120,1120),(2070,1000),(2100,890),(2170,860),(2340,870),(2340,370),(2200,360),(2130,300),(2090,190),(2010,80),(1500,60),(1000,70))
-# islands: (x, y) on the Great Sea map, radius in hexes, terrain (None = mixed)
-ISL=[((610,130),2,None),((420,200),1.7,None),((375,255),1.2,None),((550,290),1.7,'h'),((600,330),1.9,'h'),((665,310),1.5,'h'),((590,390),1.3,None),((330,395),1.4,'h'),((785,290),1.5,None),((835,330),1.0,None),((960,355),1.6,'m'),((1000,390),1.2,'h'),
- ((1130,480),2.0,'j'),((1180,530),1.4,'j'),((1465,385),2.3,'h'),((1530,430),1.5,'h'),((1400,350),1.3,'h'),((1625,140),1.8,'n'),((1560,170),1.3,'n'),((1680,190),1.2,'n'),((645,580),1.7,None),((590,620),1.2,None),((470,730),1.5,None),((520,770),1.1,None),((430,775),1.1,None),
- ((1565,560),1.6,'m'),((1330,560),1.5,'j'),((1210,650),1.8,'j'),((1150,690),1.3,'j'),((1265,690),1.3,'j'),((930,700),1.8,'j'),((850,770),2.4,'j'),((775,840),1.9,'j'),((690,900),2.1,'k'),((960,770),1.2,'j'),((1650,800),2.3,'j'),((1560,860),1.9,'j'),((1600,730),1.3,'k'),
- ((1430,1010),2.2,'j'),((672,1050),1.6,'h'),((505,1130),2.0,'m'),((555,1180),1.3,'h'),((1330,1340),2.4,None),((1400,1390),1.7,None),((1260,1300),1.5,None),((790,1410),1.9,'h'),((730,1450),1.2,'h'),((440,1370),1.9,None),((420,900),1.9,'j'),((290,800),1.7,'j'),((290,920),1.7,'j'),((240,850),1.1,'j'),
- ((900,1500),1.9,None),((1090,1420),1.8,'j'),((620,1500),1.6,None),((400,1540),1.9,'j')]
-ISL=[(I(*p),w,t) for p,w,t in ISL]+[((63,57),2,'j')]
-RIDW=[(gl(*l),w) for l,w in [(((700,130),(860,160),(1000,190),(1250,150),(1500,190),(1750,170),(2000,230)),1.5),(((930,220),(960,330),(980,440)),1.3),(((1230,260),(1400,320)),.7),(((2020,330),(2070,480),(2040,600),(2090,700)),1.2),(((740,870),(790,870)),1.1),(((1040,1560),(1110,1650),(1210,1690)),1.1),(((1820,990),(1850,1030)),.9),(((1620,1230),(1830,1200)),.7)]]+[([(103,74),(108,76),(113,76.5)],1.1),([(100,86),(102,89)],1.0)]
-FORW=[gl((1100,480),(1300,440),(1500,490),(1800,500),(1860,650),(1800,790),(1600,770),(1400,810),(1250,770),(1110,700)),gl((1540,780),(1760,780),(1760,900),(1560,890)),gl((1400,220),(1650,250),(1620,350),(1420,330)),[(109,89),(117,88),(117,95),(109,95)],[(115,72),(121,72),(121,81),(116,80)]]
+GREEN=gl(*gw.COAST)
+ISL=[(I(*p),w,t) for p,w,t in gw.ISLANDS]+[(G(*p),w,None) for p,w in gw.BAY]+gw.COASTAL
+RIDW=[(gl(*l),w) for l,w in gw.HIGH]+[([(103,74),(108,76),(113,76.5)],1.1),([(100,86),(102,89)],1.0)]
+FORW=[gl(*l) for l in gw.WOODS]+[[(109,89),(117,88),(117,95),(109,95)],[(115,72),(121,72),(121,81),(116,80)]]
 DESW=[gl((1840,1150),(2110,1130),(2120,1450),(1960,1460),(1830,1340)),[(101,81),(109,86),(111,91),(104,91),(100,85)]]
-SWPW=[(G(1140,1380),3.4),(G(1090,1310),2.2)]
+SWPW=[(G(1140,1370),4.6),(G(1060,1440),3.4),(G(1210,1420),3.6),(G(1070,1310),2.6),(G(1220,1290),2.4)]
 LAKW=[([G(1040,1030),G(1065,1030)],.9),([G(1385,635),G(1435,635)],1.6),([(106.5,83),(107.5,85)],1.2)]
 def west(k):
     c,r=k;p=(c+.5*(r&1),r);w=lambda s,a:(p[0]+(fb(*p,s,.33)-.5)*a,p[1]+(fb(*p,s+1,.33)-.5)*a)
     if c<1 or r<1 or r>H-2: return '~',None
-    q=w(1,1.8)
+    q=w(1,1.2)
     for o,rad,t in ISL:
         if math.hypot(q[0]-o[0],(q[1]-o[1])*.87)<rad: return 'i',t
-    return ('g',None) if inside(q,GREEN) else ('~',None)
+    return ('g',None) if inside(w(1,.5),GREEN) else ('~',None)
 new={}
 for k in ter:
     if k[0]<OFF+4 and ter[k]=='~':
@@ -279,14 +273,14 @@ for k,(a,t) in new.items():
     if t: ter[k]=t if n<.62 or t in 'nk' else 'h' if t!='h' else 'p';continue
     z='f' if n>.6 else 'h' if n<.34 else 'p'
     if a=='g':
-        if Y>1180 and Y<1540 and X<1850: z='h' if n<.45 else 'g' if n<.62 else 'e'        # the Barrens
-        if any(inside(q,x) for x in FORW): z='f'
+        if Y>1180 and Y<1540 and X<1850 and not(X<1085 and Y<1312): z='h' if n<.45 else 'g' if n<.62 else 'e'        # the Barrens
+        if any(inside((p[0]+(q[0]-p[0])*.35,p[1]+(q[1]-p[1])*.35),x) for x in FORW): z='h' if X>1800 and n<.36 else 'f'
         if any(inside(q,x) for x in DESW): z='e'
         if Y<130+(n-.5)*160: z='n'
         elif Y<230 and n>.45: z='f'
         if math.hypot(X-1610,Y-1470)<95: z='k'
         if any(math.hypot(q[0]-c[0],q[1]-c[1])<w for c,w in SWPW): z='w'
-        d=min(dpoly(q,l)/w for l,w in RIDW)
+        d=min(dpoly((p[0]+(q[0]-p[0])*.5,p[1]+(q[1]-p[1])*.5),l)/w for l,w in RIDW)
         if d<1: z='m'
         elif d<1.8 and z in 'pfge': z='h'
         if any(dpoly(p,l)<w for l,w in LAKW): z='l'
@@ -329,22 +323,43 @@ ends[0]+=path(ends[0][-1],lambda k:k==ends[1][-1],flow)[1:]
 ends[1]+=path(ends[1][-1],lambda k:k==P('knave'),flow)[1:]
 ends[1]+=path(P('knave'),lambda k:ter[k]=='~',lambda a,b:1)[1:]
 rset.update(ends[0]+ends[1])
-chain(G(1980,330),[P('bloom')],G(1040,640))
-chain(G(2060,700),[P('thile')],G(1110,1170))
+# rivers and roads traced from the printed maps, hex by hex
+def trace(way):
+    pts=[P(x) if isinstance(x,str) else (round(G(*x)[0]-.5*(round(G(*x)[1])&1)),round(G(*x)[1])) for x in way]
+    out=[pts[0]]
+    for b in pts[1:]:
+        a=out[-1];A,B=[(k[0]+.5*(k[1]&1),k[1]) for k in(a,b)]
+        out+=path(a,lambda k:k==b,lambda x,y:(1 if ter[y]!='~' else 9)+.5*dseg((y[0]+.5*(y[1]&1),y[1]),A,B))[1:]
+    return out
+for way in gw.RIVERS:
+    p=trace([x for x in way if x!='sea'])
+    if way[-1]=='sea': p+=path(p[-1],lambda k:ter[k]=='~',lambda a,b:1)[1:]
+    if '~' in [ter[k] for k in p]: p=p[:[ter[k] for k in p].index('~')+1]
+    rivers.append(p);rset.update(p)
 chain((112,78),[P('fairhaven'),P('mysteries')],(119,97))
-chain(G(1500,1400),[],G(1500,1810))
 SET+=[s['id'] for s in WEST if s['settle'] and s['terr'] not in('islet','sea')]
 NEW=set(SET)-set(OLD)|{i for i in data4.SHORE if byid[i]['settle']}
 par={a:a for a in SET};deg={a:0 for a in SET};at={P(a):a for a in SET}
 for p in roads:
     a,b=at[p[0]],at[p[-1]];deg[a]+=1;deg[b]+=1;par[fd(a)]=fd(b)
-F=sorted((dist(P(a),P(b)),a,b) for i,a in enumerate(SET) for b in SET[i+1:] if (a in NEW or b in NEW or fd(a)!=fd(b)) and dist(P(a),P(b))<17)
-for a,b in data4.LONG:
-    if addroad(a,b,99): par[fd(a)]=fd(b)
+# computed roads keep off lone places, and well away from the Broken Tower
+AVOID={place[s['id']] for s in sites if not s['settle']}|set(nb(*P('brokentower')))
+rc0=rc
+def rc(a,b):
+    w=rc0(a,b);return w if w is None or b not in AVOID else w+8
+for way in gw.ROADS:
+    p=trace(way);roads.append(p);roadset.update(p)
+    for x in way:
+        if x in par: par[fd(x)]=fd('grayhaven');deg[x]+=1
+F=sorted((dist(P(a),P(b)),a,b) for i,a in enumerate(SET) for b in SET[i+1:] if (a in NEW or b in NEW or fd(a)!=fd(b)) and dist(P(a),P(b))<17 and not(a in gw.PRINTED and b in gw.PRINTED) and not {'bloom','esker'}&{a,b})
+for a,b,*via in data4.LONG:
+    p=[P(a)]
+    for v in via+[P(b)]: p+=path(p[-1],lambda k:k==v,rc)[1:]
+    roads.append(p);roadset.update(p);deg[a]+=1;deg[b]+=1;par[fd(a)]=fd(b)
 for d,a,b in F:
     if fd(a)!=fd(b) and addroad(a,b,d*2+4): par[fd(a)]=fd(b)
 for d,a,b in F:
-    if d<=7 and deg[a]<3 and deg[b]<3 and not any(P(a) in p and P(b) in p for p in roads): addroad(a,b,d+3)
+    if d<=7 and deg[a]<3 and deg[b]<3 and not {a,b}&gw.PRINTED and not any(P(a) in p and P(b) in p for p in roads): addroad(a,b,d+3)
 comps={}
 for a in SET: comps.setdefault(fd(a),[]).append(a)
 print('road networks with the west',len(comps),[c[:3] for c in comps.values()])
