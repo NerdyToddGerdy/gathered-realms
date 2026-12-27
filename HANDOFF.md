@@ -38,6 +38,7 @@ These are his requests. Treat them as requirements.
 17. The scale is on the screen, and places whose story gives a distance match it. The Long Road from Mara to Grayhaven takes 20 days (it is 78 hexes), so a hex is 6 miles and four are a day on foot. Before that, a hex was a day. All the books were searched for distances, and 14 older places moved to fit.
 18. The Greenwold and the Great Sea must not move. The rest isn't set in stone. The map may be extended north for anything cold and south for anything else, and the easternmost island may grow.
 19. The eastern continent must not look like a smooth oval. Its coast has bays, headlands and islands, and its ranges wander.
+20. The Voyage of the Fallen Star follows its books: it starts at the monastery, Igni'ka is one of the Blazing Isles, the Labryne Basin is east of Tesora d'Mar, and at every stop the next fragment is the nearest one not yet found, because that is where the compass points. The build checks this (`FRAG`). The positions are in `VOYAGE` in `build.py`, which overrides `data4.py`.
 
 Distances that still don't fit: the King's Road is 408 miles with eleven garrisons, about 37 miles apart, where its book says 50. The road from the Outland Keep to the king is 11½ days where the book says 10. Margrave Millard's manse is an hour from Iron Hill in its book, and two hexes (half a day) here, the closest two places may be.
 

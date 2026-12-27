@@ -5,8 +5,8 @@ L=[]
 def C(id,title,note,*stops): L.append(dict(id=id,n=title,note=note,s=[x.split() for x in stops]))
 C('sg','Secrets of the Greenwold','Levels 1 to 9, from the first trouble in Mara to the elf king’s rivers.',
  'mara.SG02','mara.SG13','windlass.SG18','zikcamp.SG116','grayhaven.SG23','grayhaven.SG33','grayhaven.SG43','grayhaven.SG53','krakenbay.SG63','blazing.SG73','spire.SG83','newregal.SG93','tanglebrier.SG103')
-C('vs','Voyage of the Fallen Star','Levels 1 to 9, by ship across the Great Sea. Scarlet Kate’s Islet is a side trip.',
- 'grayhaven.VS13','archedsky.VS16','ignika.VS23','giantspur.VS33','mahnakio.VS43','katesislet.VS429','labryne.VS53','tesora.VS63','grandsol.VS710','soothold.VS712','ethercollege.VS83','vanishing.VS93','gateswest.VS103')
+C('vs','Voyage of the Fallen Star','Levels 1 to 9, by ship across the Great Sea. It opens at the monastery, then returns to Grayhaven for a ship. Scarlet Kate’s Islet is a side trip.',
+ 'archedsky.VS16','grayhaven.VS13','ignika.VS23','giantspur.VS33','mahnakio.VS43','katesislet.VS429','labryne.VS53','tesora.VS63','grandsol.VS710','soothold.VS712','ethercollege.VS83','vanishing.VS93','gateswest.VS103')
 C('iu','Into the Unknown','Levels 1 to 5. The trails after Macandire can be followed in another order. The last stop is a choice of two endings.',
  'farradorkeep.IU14','ironcrad.IU8','macandire.IU17','uruk.IU40','starland.IU28','azaketh.IU47','lakehaven.IU34','unseen.IU34','shadowblade.IU53','dunbhuldar.IU81 stormview.IU67')
 C('pv','Path of the Vanished','Levels 1 to 10. The first two stops are the optional prequels.',

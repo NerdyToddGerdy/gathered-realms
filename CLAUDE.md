@@ -42,6 +42,8 @@ There is no unit test suite, linter, package manager or CI. After a change, rebu
 - Each half shares one RNG (`random.seed(11)` for the older map). Adding or reordering sites, or adding any `random` call, can shift other sites, rivers and roads, so expect map changes beyond the site you edited.
 - Rivers are routed through specific place IDs in the `chain(...)` calls, so renaming or removing a place can break the build.
 
+- `VOYAGE` in `build.py` sets the final hexes of the Voyage of the Fallen Star, last and without random numbers. The build stops if a stop's nearest remaining star fragment isn't the next one (`FRAG`).
+
 ### GM and player copies
 
 `gm.html` contains everything. It always opens in GM view, and hides GM content in player view. `index.html` must not contain GM content at all. `build.py` enforces that in two ways:

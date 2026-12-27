@@ -588,6 +588,16 @@ for d,a,b in F:
 for d,a,b in F:
     if d<=7 and deg[a]<3 and deg[b]<3 and not any(P(a) in p and P(b) in p for p in roads): addroad(a,b,d+3)
 # distances given in the new books: three days home, over three hundred miles by sea, and near Chentoufi
+# The Voyage of the Fallen Star, placed by the clues in its books. This comes last and uses no random numbers, so it
+# changes nothing else. These are final hexes, and they override the positions in data4.
+VOYAGE={'ignika':(62,71),'monarchisle':(46,49),'mahnakio':(43,70),'katesislet':(50,65),'labryne':(38,79),'tesora':(30,68),'ethercollege':(16,66)}
+ter[P('ignika')]='h'                                 # the old spot stays as one more of the Blazing Isles
+for i in VOYAGE: del place[i]
+for k in [(43,70)]+nb(43,70)[:4]:                     # a new island for Mahna Kio; its old one is now Monarch Isle
+    assert ter[k] in '~j';ter[k]='j'
+ter[62,71]='v'
+for i,k in VOYAGE.items():
+    assert ok(k,byid[i]),(i,k);place[i]=k
 def bysea(a,b):
     q=[x for x in [P(a)]+nb(*P(a)) if ter[x] in '~s'];D={x:1 for x in q};end=set(nb(*P(b)))|{P(b)}
     for k in q:
@@ -601,6 +611,13 @@ STATED=[('mara','grayhaven','road',78,82,'20 days on the Long Road (SG1, PDF pag
  ('ironcask','fairhaven','',27,29,'a week'),('lakeofdust','temelpa','',10,10,'60 miles'),('barrenridge','goldensprings','road',104,120,'four weeks by wagon'),('outland','palace','road',36,46,'ten days'),('monastery','palace','',8,8,'two days'),
  ('silvermeade','tor','',3,4,'20 miles'),('canithpass','travelersrespite','',4,4,'a day'),('shadowdelve','tumbledowns','',12,16,'three or four days'),('stannasgard','wolfheim','sea',51,64,'over 300 miles by sea')]
 wrong=[]
+# Voyage of the Fallen Star: the compass points to the nearest fragment not yet found, so each stop's next must be it
+FRAG=['archedsky','ignika','giantspur','mahnakio','labryne','tesora']
+for i,a in enumerate(FRAG[:-1]):
+    n=sorted((dist(P(a),P(b)),b) for b in FRAG[i+1:]);print('  compass at',a,n)
+    if n[0][1]!=FRAG[i+1] or (len(n)>1 and n[0][0]==n[1][0]): wrong.append(('compass',a,n))
+if not(P('labryne')[0]>P('tesora')[0] and P('giantspur')[0]<P('ignika')[0] and P('giantspur')[1]<P('ignika')[1]): wrong.append('voyage directions')
+if abs(dist(P('katesislet'),P('mahnakio'))-dist(P('katesislet'),P('giantspur')))>2: wrong.append('katesislet is halfway from the Spur to Mahna Kio')
 for a,b,how,lo,hi,said in STATED:
     n=byroad(P(a)).get(P(b),0) if how=='road' else bysea(a,b) if how=='sea' else dist(P(a),P(b))
     print(' ',a,b,how or 'direct',n,'hexes |',said)
