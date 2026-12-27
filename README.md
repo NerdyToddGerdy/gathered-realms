@@ -4,6 +4,8 @@ One fantasy overworld with 261 places and 298 stories, drawn from a shelf of RPG
 
 **Spoilers:** the page includes GM notes. Players should stay away.
 
+Settlements have a job board of nearby stories for the party level you pick. Finished stories are crossed out, and progress is saved in the browser (`localStorage`).
+
 ## Editing
 
 `index.html` is the whole site and is generated, so edit the files in `src/`:
@@ -15,6 +17,8 @@ One fantasy overworld with 261 places and 298 stories, drawn from a shelf of RPG
 Then rebuild with Python 3 (no packages needed):
 
     python3 src/build.py
+
+Saved progress uses the place ID, book code and page number, so changing those resets that story.
 
 ## Hosting
 

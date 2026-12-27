@@ -32,6 +32,9 @@ header>*{pointer-events:auto}
 h1{color:#fff;font-size:32px;margin-right:auto;pointer-events:none;text-shadow:0 0 3px #0b4258,0 0 10px #0b4258,0 2px 14px #0b4258}
 .pill{min-height:44px;border:0;border-radius:10px;padding:0 14px;background:var(--bg);font-weight:700;white-space:nowrap;flex:none;box-shadow:0 2px 10px #0006}
 .pill[aria-pressed=true]{background:var(--gm);color:var(--gmink)}
+#party{display:flex;align-items:center;gap:6px;padding-right:6px;cursor:pointer}
+#party select{border:0;background:var(--soft);border-radius:7px;min-height:32px;padding:0 4px;font-weight:700;cursor:pointer}
+@media(max-width:799px){header{flex-wrap:wrap}h1{flex:1 0 100%}#listBtn{margin-left:auto}.pill{padding:0 11px}#party{gap:5px}#party .w{display:none}#party>span::first-letter{text-transform:uppercase}#party>span{display:inline-block}}
 #zoom{position:fixed;left:12px;bottom:max(14px,env(safe-area-inset-bottom));display:grid;gap:8px}
 #zoom button{width:44px;height:44px;padding:0;font-size:22px}
 #clr{position:fixed;left:68px;bottom:max(14px,env(safe-area-inset-bottom));color:var(--hot)}
@@ -40,6 +43,7 @@ h1{color:#fff;font-size:32px;margin-right:auto;pointer-events:none;text-shadow:0
 </style>
 <canvas id="map" tabindex="0" aria-label="Hex map of the Gathered Realms. Arrow keys move between hexes, plus and minus zoom. Use Places for a list."></canvas>
 <header><h1>The Gathered Realms</h1>
+<label class="pill" id="party"><span><span class="w">Party </span>level</span><select id="lv" aria-label="Party level"></select></label>
 <button class="pill" id="gmBtn" aria-pressed="true">GM notes</button>
 <button class="pill" id="listBtn">Places</button></header>
 <div id="zoom"><button class="pill" id="zin" aria-label="Zoom in">+</button><button class="pill" id="zout" aria-label="Zoom out">−</button></div>
@@ -62,6 +66,7 @@ h1{color:#fff;font-size:32px;margin-right:auto;pointer-events:none;text-shadow:0
 .gm{background:var(--gm);color:var(--gmink);border-radius:10px;padding:12px 16px}
 .gm b{display:block}
 .src{color:var(--dim);font-size:15px}
+#back{border:0;padding:0;margin:0 0 4px;text-align:left;text-decoration:underline;text-underline-offset:3px}
 #body ul{padding-left:20px;margin:6px 0 12px}#body li{margin-bottom:8px}
 .go{display:grid;gap:6px;margin:6px 0 14px}
 .go button,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 14px;border:0;border-radius:9px;background:var(--soft);text-align:left;font-weight:700}
@@ -69,7 +74,18 @@ h1{color:#fff;font-size:32px;margin-right:auto;pointer-events:none;text-shadow:0
 .row span{max-width:46%}
 .act{min-height:44px;border:2px solid var(--ink);background:none;border-radius:9px;padding:0 16px;font-weight:700}
 .act[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#find{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.jobs{list-style:none;padding:0!important;margin:6px 0 14px!important;display:grid;gap:6px}
+.job{display:flex;background:var(--soft);border-radius:9px;margin:0!important}
+.ck{flex:none;width:48px;border:0;background:none;padding:0;display:grid;place-items:start center;padding-top:11px;border-radius:9px}
+.ck i{width:24px;height:24px;border:2px solid var(--ink);border-radius:6px;display:grid;place-items:center;font:700 17px/1 system-ui;color:transparent}
+.ck[aria-checked=true] i{background:#1d7a45;border-color:#1d7a45;color:#fff}
+.jobgo,.jobtx{flex:1;border:0;background:none;text-align:left;padding:10px 14px 11px 0;line-height:1.4}
+.jobgo b,.jobgo span{display:block}.jobgo b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.jobgo span{color:var(--dim);font-size:15px}
+.done .jobgo b,.done .jobgo em,.done .jobtx,.struck{text-decoration:line-through;color:var(--dim)}
+.jobgo em{font-style:normal}
+.sub{font-weight:700;margin:12px 0 0!important}
+#find{display:grid;gap:8px;margin-bottom:12px}
 #find input{grid-column:1/-1}
 #find label{font-size:14px;color:var(--dim)}
 #find input,#find select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--soft);padding:0 12px;font-size:16px}
@@ -132,7 +148,21 @@ const rnd=(c,r,k)=>{let n=Math.sin(c*127.1+r*311.7+k*74.7)*43758.5453;return n-M
 let store={};try{store=JSON.parse(localStorage.getItem('gathered-realms')||'{}')}catch(e){}
 store.seen=store.seen||{};
 const save=()=>{try{localStorage.setItem('gathered-realms',JSON.stringify(store))}catch(e){}};
-let gm=store.gm!==false,sel=null,view={x:110,y:74,s:6},flt={q:'',lv:'',bk:''},dpr=1,VW=0,VH=0,mode='';
+store.done=store.done||{};
+/* ---------- stories you can finish ---------- */
+// one job per adventure, and one per bit of local trouble in a town
+const BOARD=new Set('camp guru g6 undercliff harrowrock woodelves jomsburg nukland kr4'.split(' ')),Q=[];
+S.forEach(o=>{o.jobs=[];o.s.forEach(a=>{const id=o.id+'.'+a.b+a.p;
+  if(a.gm){a.q=id;o.jobs.push(id);Q.push({id,o,a})}
+  (a.leads||[]).forEach((l,i)=>o.jobs.push(id+'.'+(i+1)))})});
+const TOTAL=S.reduce((n,o)=>n+o.jobs.length,0),isDone=q=>!!store.done[q],allDone=o=>o.jobs.length>0&&o.jobs.every(isDone);
+let party=+store.party||0;
+const suits=a=>!party||!a.lr||a.lr[0]<=party&&a.lr[1]>=party;
+// a place is off-level only if every adventure in it is
+const offLevel=o=>{const L=o.s.filter(a=>a.lr);return party&&L.length>0&&!L.some(suits)};
+const lvl=a=>!a.lv||/^Any/.test(a.lv)?'Any level':/^\d/.test(a.lv)?'Level '+a.lv:a.lv;
+const hook=t=>{const P=t.split(/(?<=[.!?”])\s+(?=[A-Z“])/);let h=P.shift();while(h.length<55&&P.length)h+=' '+P.shift();return h};
+let gm=store.gm!==false,sel=null,view={x:110,y:74,s:6},flt={q:'',bk:''},dpr=1,VW=0,VH=0,mode='';
 
 /* ---------- drawing ---------- */
 const hexPath=(g,x,y,s)=>{g.beginPath();for(let a=0;a<6;a++)g.lineTo(x+s*Math.sin(a*Math.PI/3),y+s*Math.cos(a*Math.PI/3));g.closePath()};
@@ -190,7 +220,7 @@ function icon(g,s,x,y,k){
   else if(s.k==='ship'){poly(g,'#fff',x-.32*k,y+.08*k,x+.32*k,y+.08*k,x+.18*k,y+.28*k,x-.18*k,y+.28*k);poly(g,'#fff',x-.02*k,y-.34*k,x+.26*k,y+.02*k,x-.02*k,y+.02*k)}
   else if(s.k==='shrine'){R(-.28,-.1,.1,.36);R(.18,-.1,.1,.36);R(-.34,-.24,.68,.12)}
   else{poly(g,'#fff',x,y-.36*k,x+.1*k,y-.1*k,x+.34*k,y,x+.1*k,y+.1*k,x,y+.36*k,x-.1*k,y+.1*k,x-.34*k,y,x-.1*k,y-.1*k)}}
-const match=s=>{if(flt.bk&&!s.s.some(a=>a.b===flt.bk))return false;if(flt.lv&&!s.s.some(a=>a.lr&&a.lr[0]<=+flt.lv&&a.lr[1]>=+flt.lv))return false;
+const match=s=>{if(flt.bk&&!s.s.some(a=>a.b===flt.bk))return false;if(party&&!s.s.some(a=>a.lr&&suits(a)))return false;
   if(flt.q){const h=(s.n+' '+KIND[s.k]+' '+s.s.map(a=>(a.t||'')+' '+a.say+' '+(a.leads||[]).join(' ')+(gm&&a.gm?' '+a.gm:'')+' '+BOOK[a.b]).join(' ')).toLowerCase();return flt.q.toLowerCase().split(/\s+/).every(w=>h.includes(w))}return true};
 const AREA=[['The Far North',15,1.6],['Estenfird',37,9],['Gatland',7,15.5],['Vastavikland',10,23.6],['North Sea',29,18.5],['Hordaland',22,26.5],['Hrolfland',41,24.5],['Seagestreland',11,33.5],['Great Ocean Ûthaf',57,16],['The Tall Grass',34,51],['Old Forest',18.5,64],['Farrador',46.5,60.6],['The Blighted Lands',46,75],['Misty Isles',10,94.6],['Isle of the Outcasts',50,86.4],['The Petty Duchies',88,42],['The Great Mountains',80,33],['The Flooded Land',87,63.6],['The Salt Lake',100,64.4],['The Wild Country',76,80],['The Grand Kingdom',118,52]];
 let raf=0;const paint=()=>{raf=raf||requestAnimationFrame(draw)};
@@ -199,13 +229,13 @@ function draw(){raf=0;if(!mi.hidden)mini();const s=view.s,ox=VW/2-view.x*s,oy=VH
   if(s<=17){cx.imageSmoothingQuality='high';const k=s/BS;cx.drawImage(base,ox-s,oy-s,base.width*k,base.height*k)}
   else land(cx,s,ox,oy,Math.max(0,Math.floor(-ox/s/R3)-1),Math.min(W-1,Math.ceil((VW-ox)/s/R3)),Math.max(0,Math.floor(-oy/s/1.5)-1),Math.min(H-1,Math.ceil((VH-oy)/s/1.5)));
   cx.textAlign='center';cx.textBaseline='middle';
-  const filtered=flt.q||flt.lv||flt.bk;
+  const filtered=flt.q||flt.bk;
   if(s<24&&s>3.4){cx.font=`700 ${Math.max(VW<800?13:15,s*1.9)}px "Grenze Gotisch",serif`;cx.fillStyle='rgba(255,255,255,.72)';cx.strokeStyle='rgba(8,45,60,.5)';cx.lineWidth=3;AREA.forEach(([n,c,r])=>{const x=wx(c,0)*s+ox,y=1.5*r*s+oy;cx.strokeText(n,x,y);cx.fillText(n,x,y)})}
   if(sel){const a=sel,x=sx(a.c,a.r),y=sy(a.r),o=at[a.c+','+a.r];
     if(o){cx.strokeStyle='#fff';cx.lineWidth=5;const L=()=>o.l.forEach(i=>{const b=by[i],X=sx(b.c,b.r),Y=sy(b.r);cx.beginPath();cx.moveTo(x,y);cx.quadraticCurveTo((x+X)/2,(y+Y)/2-Math.hypot(X-x,Y-y)*.18,X,Y);cx.stroke()});L();cx.strokeStyle='#e2461c';cx.lineWidth=2.5;cx.setLineDash([7,5]);L();cx.setLineDash([])}
     hexPath(cx,x,y,s*.98);cx.fillStyle='rgba(255,255,255,.35)';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=6;cx.stroke();cx.strokeStyle='#e2461c';cx.lineWidth=3;cx.stroke()}
-  const vis=S.filter(o=>{if(s<6.5&&!o.st&&!flt.q&&!flt.lv&&!flt.bk&&!(sel&&at[sel.c+','+sel.r]&&(at[sel.c+','+sel.r]===o||at[sel.c+','+sel.r].l.includes(o.id))))return false;const x=sx(o.c,o.r),y=sy(o.r);return x>-60&&y>-40&&x<VW+60&&y<VH+40}),k=Math.max(s<6.5?5:7,Math.min(s*.98,s*.8+5));
-  vis.forEach(o=>{cx.globalAlpha=filtered&&!match(o)?.22:1;icon(cx,o,sx(o.c,o.r),sy(o.r),k);
+  const vis=S.filter(o=>{if(s<6.5&&!o.st&&!flt.q&&!flt.bk&&!(sel&&at[sel.c+','+sel.r]&&(at[sel.c+','+sel.r]===o||at[sel.c+','+sel.r].l.includes(o.id))))return false;const x=sx(o.c,o.r),y=sy(o.r);return x>-60&&y>-40&&x<VW+60&&y<VH+40}),k=Math.max(s<6.5?5:7,Math.min(s*.98,s*.8+5));
+  vis.forEach(o=>{cx.globalAlpha=(filtered?!match(o):offLevel(o))?.22:1;icon(cx,o,sx(o.c,o.r),sy(o.r),k);
     if(store.seen[o.id]){const X=sx(o.c,o.r)+k*.5,Y=sy(o.r)-k*.5;disc(cx,'#fff',X,Y,k*.3);disc(cx,'#1d7a45',X,Y,k*.24)}});cx.globalAlpha=1;
   // labels, most important first, skipping any that would overlap
   const ord=o=>(sel&&at[sel.c+','+sel.r]===o?-9:0)+(sel&&at[sel.c+','+sel.r]?.l.includes(o.id)?-4:0)+(filtered&&match(o)?-5:0)+(o.k==='city'?0:o.st?1:2)-(o.pop||0)/1e5;
@@ -215,7 +245,7 @@ function draw(){raf=0;if(!mi.hidden)mini();const s=view.s,ox=VW/2-view.x*s,oy=VH
     const f=(o.k==='city'?16:o.st?15:14)-(s<8?2:0);cx.font=`${o.st?800:700} ${f}px "Alegreya Sans",sans-serif`;const w=cx.measureText(o.n).width+6,x=sx(o.c,o.r);let y=sy(o.r)+k*.5+f*.62;
     const clash=Y=>boxes.some((b,j)=>j!==i&&x-w/2<b[0]+b[2]&&x+w/2>b[0]&&Y-f/2<b[1]+b[3]&&Y+f/2>b[1]);
     if(clash(y)){const u=sy(o.r)-k*(o.k==='city'?1.05:.62)-f*.5;if(p<-4)0;else if(clash(u))return;else y=u}
-    boxes.push([x-w/2,y-f/2,w,f]);cx.lineJoin='round';cx.lineWidth=4.5;cx.strokeStyle=o.st?'#fffdf2':'#2c1438';cx.strokeText(o.n,x,y);cx.fillStyle=o.st?'#122f39':'#fff';cx.fillText(o.n,x,y)});
+    boxes.push([x-w/2,y-f/2,w,f]);cx.lineJoin='round';cx.lineWidth=4.5;cx.strokeStyle=o.st?'#fffdf2':'#2c1438';cx.strokeText(o.n,x,y);cx.fillStyle=o.st?'#122f39':'#fff';cx.fillText(o.n,x,y);if(allDone(o)){cx.strokeStyle=o.st?'#b23a14':'#ff8f66';cx.lineWidth=2;cx.beginPath();cx.moveTo(x-w/2+1,y+1);cx.lineTo(x+w/2-1,y+1);cx.stroke()}});
 }
 const mi=$('mini'),mg=mi.getContext('2d'),mk=336/base.width;
 const mini=()=>{mg.fillStyle='#0e4a63';mg.fillRect(0,0,336,224);mg.drawImage(base,0,0,336,base.height*mk);const q=BS*mk,w=Math.min(336,VW/view.s*q),h=Math.min(224,VH/view.s*q);mg.strokeStyle='#fff';mg.lineWidth=5;const X=(view.x+1)*q-w/2,Y=(view.y+1)*q-h/2;mg.strokeRect(X,Y,w,h);mg.strokeStyle='#e2461c';mg.lineWidth=2.5;mg.strokeRect(X,Y,w,h)};
@@ -223,19 +253,34 @@ const mini=()=>{mg.fillStyle='#0e4a63';mg.fillRect(0,0,336,224);mg.drawImage(bas
 const wide=()=>innerWidth>=800;
 mi.onclick=e=>{const b=mi.getBoundingClientRect();cancelAnimationFrame(focusOn.f);view.x=(e.clientX-b.left)/b.width*336/(BS*mk)-1;view.y=(e.clientY-b.top)/b.width*336/(BS*mk)-1;clamp();paint()};
 function open(t,html){$('ttl').textContent=t;$('body').innerHTML=html;$('panel').hidden=false;$('body').scrollTop=0;$('hint').hidden=true;mi.hidden=true;$('zoom').hidden=!wide();$('clr').hidden=true}
-function shut(){$('panel').hidden=true;mi.hidden=false;$('zoom').hidden=false;if(flt.q||flt.lv||flt.bk){$('clr').hidden=false;$('clr').textContent='Clear filters ('+S.filter(match).length+' shown)'}sel=null;mode='';if(location.hash)history.replaceState(null,'',location.pathname+location.search);paint()}
-const goBtn=(a,b)=>`<button data-go="${b.id}">${esc(b.n)}<span>${far(a,b)}</span></button>`;
+function shut(){$('panel').hidden=true;mi.hidden=false;$('zoom').hidden=false;if(flt.q||flt.bk){$('clr').hidden=false;$('clr').textContent='Clear filters ('+S.filter(match).length+' shown)'}sel=null;mode='';if(location.hash)history.replaceState(null,'',location.pathname+location.search);paint()}
+const nm=o=>allDone(o)?`<s>${esc(o.n)}</s>`:esc(o.n);
+const goBtn=(a,b)=>`<button data-go="${b.id}">${nm(b)}<span>${far(a,b)}</span></button>`;
 const nearest=(a,n)=>S.filter(o=>o.st&&!(o.c===a.c&&o.r===a.r)).sort((x,y)=>dist(a,x)-dist(a,y)).slice(0,n);
+const ck=(q,name)=>`<button class="ck" role="checkbox" data-q="${q}" aria-checked="${isDone(q)}" aria-label="Finished: ${esc(name)}"><i aria-hidden="true">✓</i></button>`;
+// nearest suitable stories; finished ones stay, crossed out, and the next one joins below
+function board(o){const D=Q.filter(j=>j.o!==o&&suits(j.a)).map(j=>[dist(o,j.o),j]).sort((x,y)=>x[0]-y[0]),out=[];let live=0;
+  for(const [d,j] of D){if(live>=6||(d>14&&live>=3))break;const f=isDone(j.id);if(f&&d>14)continue;out.push(j);if(!f)live++}
+  const own=o.s.flatMap(a=>(a.leads||[]).map((l,i)=>[o.id+'.'+a.b+a.p+'.'+(i+1),l]));
+  let h='<h3 id="jobs">Job board</h3>';
+  if(own.length)h+=`<p class="sub">In town</p><ul class="jobs">${own.map(([q,l])=>`<li class="job${isDone(q)?' done':''}">${ck(q,l)}<div class="jobtx">${esc(l)}</div></li>`).join('')}</ul>`;
+  h+=`<p class="sub">Nearby${party?', for level '+party:''}</p>`;
+  h+=out.length?`<ul class="jobs">${out.map(j=>{const n=j.a.t||j.o.n;return`<li class="job${isDone(j.id)?' done':''}">${ck(j.id,n)}<button class="jobgo" data-go="${j.o.id}" data-from="${o.id}"><b>${esc(n)}</b><em>${esc(hook(j.a.say))}</em><span>${lvl(j.a)} · ${j.a.t&&j.a.t!==j.o.n?esc(j.o.n)+', ':''}${far(o,j.o)}</span></button></li>`}).join('')}</ul>`:'';
+  if(!live)h+='<p>Every story for this level is finished.</p>';
+  return h}
+let from=null;
 function showSite(o){mode='site';const t=M.t[o.r][o.c],named=o.s.filter(a=>a.gm).length;
   let h=`<p class="meta">${KIND[o.k]}${o.pop?' of '+o.pop.toLocaleString('en-US'):''} · ${o.k==='ship'||t==='~'?TER[t][0]:TER[t][0]} · hex ${o.c+1}.${o.r+1}</p>`;
-  o.s.forEach(a=>{if(a.t)h+=`<h3>${esc(a.t)}</h3>`;if(a.lv)h+=`<span class="lv">${/^\d/.test(a.lv)?'Level '+a.lv:/^Any/.test(a.lv)?'Any level':a.lv}</span>`;h+=`<p>${esc(a.say)}</p>`;
-    if(a.leads)h+=`<h3>What’s going on</h3><ul>${a.leads.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
+  if(from&&from!==o)h=`<button class="act" data-go="${from.id}" id="back">← ${esc(from.n)} job board</button>`+h;
+  o.s.forEach(a=>{const f=a.q&&isDone(a.q)?' class="struck"':'';if(a.t)h+=`<h3${f}>${esc(a.t)}</h3>`;if(a.lv)h+=`<span class="lv">${lvl(a)}</span>`;h+=`<p${f}>${esc(a.say)}</p>`;
     if(gm&&a.gm)h+=`<p class="gm"><b>GM only</b>${esc(a.gm)}</p>`;
-    h+=`<p class="src">From ${esc(BOOK[a.b])}${a.ot?', “'+esc(a.ot)+'”':''}, PDF page ${a.p}${a.b==='P2'?'. Battle map in the Prepared 2 map pack, PDF page '+MAPS[a.p]:''}</p>`});
+    h+=`<p class="src">From ${esc(BOOK[a.b])}${a.ot?', “'+esc(a.ot)+'”':''}, PDF page ${a.p}${a.b==='P2'?'. Battle map in the Prepared 2 map pack, PDF page '+MAPS[a.p]:''}</p>`;
+    if(a.q)h+=`<button class="act" data-q="${a.q}" aria-pressed="${isDone(a.q)}">${isDone(a.q)?'Story finished ✓':'Mark story finished'}</button>`});
+  if(o.st||BOARD.has(o.id))h+=board(o);
   if(o.l.length)h+=`<h3>Threads from here</h3><div class="go">${o.l.map(i=>goBtn(o,by[i])).join('')}</div>`;
   if(o.st)h+=`<h3>Town talk</h3><p id="talk"></p><button class="act" id="re">Roll again</button>`;
   h+=`<h3>Nearest settlements</h3><div class="go">${nearest(o,3).map(b=>goBtn(o,b)).join('')}</div><button class="act" id="seen" aria-pressed="${!!store.seen[o.id]}">${store.seen[o.id]?'Visited':'Mark as visited'}</button>`;
-  open(o.n,h);if(o.st){const T=()=>{const a=k=>Math.floor(rnd(o.c+roll*5,o.r+roll*11,k)*16);$('talk').textContent='Rumor: '+TALK[a(51)]+' Work: '+WORK[a(53)]};T();$('re').onclick=()=>{roll++;T()}}$('seen').onclick=e=>{store.seen[o.id]=!store.seen[o.id];save();e.target.setAttribute('aria-pressed',store.seen[o.id]);e.target.textContent=store.seen[o.id]?'Visited':'Mark as visited';paint()}}
+  open(o.n,h);if(o.st){const T=()=>{const a=k=>Math.floor(rnd(o.c+roll*5,o.r+roll*11,k)*16);$('talk').textContent='Rumor: '+TALK[a(51)]+' Odd job: '+WORK[a(53)]};T();$('re').onclick=()=>{roll++;T()}}$('seen').onclick=e=>{store.seen[o.id]=!store.seen[o.id];save();e.target.setAttribute('aria-pressed',store.seen[o.id]);e.target.textContent=store.seen[o.id]?'Visited':'Mark as visited';paint()}}
 const MAPS={3:3,5:4,8:5,11:6,14:7,17:8,20:9,22:10,24:11,27:12,30:13,32:14};
 let roll=0;
 function showWild(a){mode='wild';const t=M.t[a.r][a.c],T=TER[t],pick=(l,k)=>l[Math.floor(rnd(a.c+roll*7,a.r+roll*3,k)*l.length)];
@@ -245,11 +290,11 @@ function showWild(a){mode='wild';const t=M.t[a.r][a.c],T=TER[t],pick=(l,k)=>l[Ma
   open(T[0],`<p class="meta">Open country · hex ${a.c+1}.${a.r+1}${kg?' · on the King’s Road':rd?' · on the road':''}${riv?' · river':''}</p><p>${T[2]}</p><h3>Passing through</h3><p>${pick(sky,41)}. ${pick(m,43)}.</p><button class="act" id="re">Roll again</button><h3>Nearby</h3><div class="go">${S.filter(o=>o).sort((x,y)=>dist(a,x)-dist(a,y)).slice(0,4).map(b=>goBtn(a,b)).join('')}</div>`);
   $('re').onclick=()=>{roll++;showWild(a);$('re').focus()}}
 function showList(){mode='list';sel=null;
-  open('Places',`<div id="find"><input id="q" type="search" placeholder="Search names and stories" aria-label="Search names and stories" value="${esc(flt.q)}"><label>Party level<select id="lv"><option value="">Any</option>${Array.from({length:15},(_,i)=>`<option${flt.lv==i+1?' selected':''}>${i+1}</option>`).join('')}</select></label><label>Book<select id="bk"><option value="">All</option>${Object.entries(BOOK).sort((a,b)=>a[1]<b[1]?-1:1).map(([k,v])=>`<option value="${k}"${flt.bk===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label></div><p class="meta" id="cnt"></p><div class="go" id="rows"></div><h3>About this map</h3><p>One hex is about a day on foot. Settlements sit at least four hexes apart, and no two places touch. The books don’t share a world, so most of the geography and links between them are invented here. The Northlands coast follows the Player’s Guide map. Stories are short summaries: run the adventures from the books.</p><p>Tap empty hexes too. They have weather and something to meet. Encounters, rumors and jobs are inspired by The Great Book of Random Tables and The Game Master’s Terrain Guide.</p>`);
-  const tag=o=>{const a=o.s.find(a=>a.lv&&(!flt.lv||a.lr[0]<=+flt.lv&&a.lr[1]>=+flt.lv));return a?(/^\d/.test(a.lv)?'Level '+a.lv:/^Any/.test(a.lv)?'Any level':a.lv):KIND[o.k]};
-  const fill=()=>{const L=S.filter(match).sort((a,b)=>a.n.replace(/^The /,'')<b.n.replace(/^The /,'')?-1:1);$('cnt').textContent=L.length+(L.length===1?' place':' places')+(flt.lv?' with an adventure for level '+flt.lv:'');
-    $('rows').innerHTML=L.map(o=>`<button class="row" data-go="${o.id}">${esc(o.n)}<span>${tag(o)}</span></button>`).join('');paint()};
-  $('q').oninput=e=>{flt.q=e.target.value.trim();fill()};$('lv').onchange=e=>{flt.lv=e.target.value;fill()};$('bk').onchange=e=>{flt.bk=e.target.value;fill()};fill()}
+  open('Places',`<div id="find"><input id="q" type="search" placeholder="Search names and stories" aria-label="Search names and stories" value="${esc(flt.q)}"><label>Book<select id="bk"><option value="">All</option>${Object.entries(BOOK).sort((a,b)=>a[1]<b[1]?-1:1).map(([k,v])=>`<option value="${k}"${flt.bk===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label></div><p class="meta" id="cnt"></p><div class="go" id="rows"></div><h3>About this map</h3><p>One hex is about a day on foot. Settlements sit at least four hexes apart, and no two places touch. The books don’t share a world, so most of the geography and links between them are invented here. The Northlands coast follows the Player’s Guide map. Stories are short summaries: run the adventures from the books.</p><p>Towns, villages and other friendly stops have a job board. It lists the nearest stories for your party level. Tick one off and it’s crossed out everywhere. Your progress is saved in this browser only.</p><p>Tap empty hexes too. They have weather and something to meet. Encounters, rumors and jobs are inspired by The Great Book of Random Tables and The Game Master’s Terrain Guide.</p>`);
+  const tag=o=>{const a=o.s.find(a=>a.lv&&suits(a));return a?lvl(a):KIND[o.k]};
+  const fill=()=>{const L=S.filter(match).sort((a,b)=>a.n.replace(/^The /,'')<b.n.replace(/^The /,'')?-1:1);$('cnt').textContent=L.length+(L.length===1?' place':' places')+(party?' with an adventure for level '+party:'')+'. '+Object.keys(store.done).filter(isDone).length+' of '+TOTAL+' stories finished.';
+    $('rows').innerHTML=L.map(o=>`<button class="row" data-go="${o.id}">${nm(o)}<span>${tag(o)}</span></button>`).join('');paint()};
+  $('q').oninput=e=>{flt.q=e.target.value.trim();fill()};$('bk').onchange=e=>{flt.bk=e.target.value;fill()};fill()}
 function focusOn(a,zoom){const up=!wide()&&!$('panel').hidden?VH*.29:0,rt=wide()&&!$('panel').hidden?210:0,s=zoom?Math.max(view.s,zoom):view.s,to={s,x:wx(a.c,a.r)+rt/s,y:wy(a.r)+up/s},f={...view},t0=performance.now();
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(view,to);clamp();return paint()}
   cancelAnimationFrame(focusOn.f);const step=n=>{const k=Math.min(1,(n-t0)/380),e=1-(1-k)**3;for(const i in to)view[i]=f[i]+(to[i]-f[i])*e;draw();if(k<1)focusOn.f=requestAnimationFrame(step)};focusOn.f=requestAnimationFrame(step)}
@@ -268,16 +313,21 @@ cv.onpointermove=e=>{const p=pt.get(e.pointerId);if(!p)return;const n=[e.clientX
   if(pt.size===1){moved+=Math.hypot(n[0]-p[0],n[1]-p[1]);if(moved>6){view.x-=(n[0]-p[0])/view.s;view.y-=(n[1]-p[1])/view.s;clamp();paint()}}
   else if(pt.size===2){moved=99;const o=[...pt].find(([i])=>i!==e.pointerId)[1],d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(n[0]-o[0],n[1]-o[1]);view.x-=(n[0]-p[0])/2/view.s;view.y-=(n[1]-p[1])/2/view.s;if(d0>5)zoomAt(d1/d0,(n[0]+o[0])/2,(n[1]+o[1])/2)}
   pt.set(e.pointerId,n)};
-const up=e=>{if(!pt.delete(e.pointerId))return;if(!pt.size)cv.classList.remove('drag');if(e.type==='pointerup'&&moved<=6&&!pt.size){const h=hexAt(e.clientX,e.clientY);if(h)choose(...h)}};
+const up=e=>{if(!pt.delete(e.pointerId))return;if(!pt.size)cv.classList.remove('drag');if(e.type==='pointerup'&&moved<=6&&!pt.size){const h=hexAt(e.clientX,e.clientY);if(h)pick(...h)}};
+const pick=(...h)=>{from=null;choose(...h)};
 cv.onpointerup=cv.onpointercancel=up;
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX,e.clientY)},{passive:false});
 cv.onkeydown=e=>{const a=sel||{c:36,r:54},d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
-  if(d){e.preventDefault();const c=a.c+d[0],r=a.r+d[1];if(c>=0&&c<W&&r>=0&&r<H)choose(c,r)}else if(e.key==='+'||e.key==='=')zoomAt(1.3,VW/2,VH/2);else if(e.key==='-')zoomAt(1/1.3,VW/2,VH/2)};
+  if(d){e.preventDefault();const c=a.c+d[0],r=a.r+d[1];if(c>=0&&c<W&&r>=0&&r<H)pick(c,r)}else if(e.key==='+'||e.key==='=')zoomAt(1.3,VW/2,VH/2);else if(e.key==='-')zoomAt(1/1.3,VW/2,VH/2)};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('panel').hidden)shut()});
 $('zin').onclick=()=>zoomAt(1.4,VW/2,VH/2);$('zout').onclick=()=>zoomAt(1/1.4,VW/2,VH/2);
-$('x').onclick=shut;$('clr').onclick=()=>{flt={q:'',lv:'',bk:''};$('clr').hidden=true;paint()};$('listBtn').onclick=()=>mode==='list'?shut():showList();
+$('x').onclick=shut;$('clr').onclick=()=>{flt={q:'',bk:''};$('clr').hidden=true;paint()};$('listBtn').onclick=()=>mode==='list'?shut():showList();
 $('gmBtn').onclick=()=>{gm=!gm;store.gm=gm;save();$('gmBtn').setAttribute('aria-pressed',gm);const o=sel&&at[sel.c+','+sel.r];if(o&&mode==='site')showSite(o);else if(mode==='list')showList()};
-$('body').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){const o=by[b.dataset.go];choose(o.c,o.r,true);$('ttl').focus({preventScroll:true})}});
+const again=()=>{const o=sel&&at[sel.c+','+sel.r],t=$('body').scrollTop;if(mode==='site'&&o)showSite(o);else if(mode==='list')showList();else return paint();$('body').scrollTop=t;paint()};
+$('lv').innerHTML='<option value="">Any</option>'+Array.from({length:20},(_,i)=>`<option>${i+1}</option>`).join('');$('lv').value=party||'';
+$('lv').onchange=e=>{party=+e.target.value;store.party=party;save();again()};
+$('body').addEventListener('click',e=>{const k=e.target.closest('[data-q]');if(k){const q=k.dataset.q,c=k.className;if(isDone(q))delete store.done[q];else store.done[q]=1;save();again();document.querySelector(`#body [data-q="${q}"].${c}`)?.focus({preventScroll:true});return}
+  const b=e.target.closest('[data-go]');if(b){const o=by[b.dataset.go],back=b.id==='back';from=b.dataset.from?by[b.dataset.from]:null;choose(o.c,o.r,true);$('ttl').focus({preventScroll:true});if(back)$('body').scrollTop=$('jobs').offsetTop-$('body').offsetTop-8}});
 const size=()=>{VW=innerWidth;VH=innerHeight;dpr=Math.min(2,devicePixelRatio||1);cv.width=VW*dpr;cv.height=VH*dpr;clamp();draw()};
 const fromHash=()=>{const o=by[location.hash.slice(1)];if(o)choose(o.c,o.r,true)};
 function start(d){$('gmBtn').setAttribute('aria-pressed',gm);VW=innerWidth;VH=innerHeight;
