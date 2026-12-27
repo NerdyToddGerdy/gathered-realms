@@ -38,7 +38,7 @@ These are his requests. Treat them as requirements.
 17. The scale is on the screen, and places whose story gives a distance match it. The Long Road from Mara to Grayhaven takes 20 days (it is 78 hexes), so a hex is 6 miles and four are a day on foot. Before that, a hex was a day. All the books were searched for distances, and 14 older places moved to fit.
 18. The Greenwold and the Great Sea must not move. The rest isn't set in stone. The map may be extended north for anything cold and south for anything else, and the easternmost island may grow.
 19. The eastern continent must not look like a smooth oval. Its coast has bays, headlands and islands, and its ranges wander.
-20. The Voyage of the Fallen Star follows its books: it starts at the monastery, Igni'ka is one of the Blazing Isles, the Labryne Basin is east of Tesora d'Mar, and at every stop the next fragment is the nearest one not yet found, because that is where the compass points. The build checks this (`FRAG`). The positions are in `VOYAGE` in `build.py`, which overrides `data4.py`.
+20. The Voyage of the Fallen Star follows its books: it starts at the monastery, Igni'ka is a story at the Blazing Isles, Scarlet Kate's Islet comes before Mahna Kio, the Labryne Basin is east of Tesora d'Mar, and at every stop the next fragment is the nearest one not yet found, because that is where the compass points. The build checks this (`FRAG`). The positions are in `VOYAGE` in `build.py`, which overrides `data4.py`.
 
 Distances that still don't fit: the King's Road is 408 miles with eleven garrisons, about 37 miles apart, where its book says 50. The road from the Outland Keep to the king is 11½ days where the book says 10. Margrave Millard's manse is an hour from Iron Hill in its book, and two hexes (half a day) here, the closest two places may be.
 
@@ -99,7 +99,7 @@ Unless marked "Todd", Claude made these while building. They can be changed.
 - First two batches: all 26 different PDFs are used: 24 as story sources, the Great Book of Random Tables for encounters, rumors and odd jobs, and the Prepared 2 map pack for page references. Todd sent 28 files; two were repeats.
 - Third batch: 116 books and adventures from the `DND` folder. Left out because they hold no story: character sheets, stat, spell and item cards, cheat sheets, DM screens, map packs, rules supplements, level adjustment guides, and duplicate or Pathfinder editions. There is no Wondrous One-Shot 67 in the folder.
 - Fourth batch: 40 books from the `DND` folder in Todd's Google Drive that weren't on the map: Warlock Lairs 41 to 60, seven issues of Kobold Quarterly with a complete adventure in them (13, 14, 16, 17, 18, 20 and 23), four D&D Adventure Club files, Book of Beginnings and eight single adventures. Left out because they hold no complete adventure: the other sixteen Kobold Quarterlies, Endless Encounters (random dungeon tables), Playing One-on-One, NoteQuest, the single-sheet templates, and books of monsters, characters, treasure and tables.
-- 477 places, 192 of them settlements, holding 558 stories.
+- 476 places, 192 of them settlements, holding 558 stories.
 - 510 things to finish: 360 adventures and 150 town troubles.
 - Pan, zoom, small world map, search, book filter, place list, deep links such as `#halfstead`, keyboard control, light and dark themes.
 - Job boards, crossed-out stories (on boards, story pages, lists and map labels), difficulty, party level, GM and player views.

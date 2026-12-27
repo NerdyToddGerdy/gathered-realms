@@ -1,6 +1,6 @@
 # The Gathered Realms
 
-One fantasy overworld with 477 places and 558 stories, drawn from a shelf of RPG adventure books. Tap a hex to read its story, GM secrets, source book and page.
+One fantasy overworld with 476 places and 558 stories, drawn from a shelf of RPG adventure books. Tap a hex to read its story, GM secrets, source book and page.
 
 - `index.html`: the players' map, and what visitors to the site see. It has no GM view, and the secrets aren't in the file. (They are still in this repo.)
 - `gm.html`: the full map. It opens in GM view, with secrets, party level, links between stories, and the PDF (book, page and file name) behind each one. Switch to player view to hide them. **Campaigns** draws a campaign's path on the map: green for finished stretches, dashed for what's left.

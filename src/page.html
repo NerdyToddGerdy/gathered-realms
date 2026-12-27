@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>The Gathered Realms</title>
-<meta name="description" content="A clickable fantasy hex map for 5e game masters: 477 places and 558 stories joined by roads and rivers.">
+<meta name="description" content="A clickable fantasy hex map for 5e game masters: 476 places and 558 stories joined by roads and rivers.">
 <meta property="og:title" content="The Gathered Realms">
-<meta property="og:description" content="A clickable fantasy hex map for 5e game masters: 477 places and 558 stories joined by roads and rivers.">
+<meta property="og:description" content="A clickable fantasy hex map for 5e game masters: 476 places and 558 stories joined by roads and rivers.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1l13 7.5v15L16 31 3 23.500V8.500z' fill='%230b4258'/%3E%3Cpath d='M16 8l6 8-6 8-6-8z' fill='%23fcfdf9'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@500;700&display=swap">
@@ -156,6 +156,8 @@ let store={};try{store=JSON.parse(localStorage.getItem('gathered-realms')||'{}')
 store.seen=store.seen||{};
 const save=()=>{try{localStorage.setItem('gathered-realms',JSON.stringify(store))}catch(e){}};
 store.done=store.done||{};
+// stories that moved to another place keep their tick: old id, new id
+for(const [a,b] of [['ignika.VS23','blazing.VS23']])if(a in store.done){store.done[b]=store.done[a];delete store.done[a];save()}
 /* ---------- stories you can finish ---------- */
 // one job per adventure, and one per bit of local trouble in a town
 const BOARD=new Set('camp guru g6 undercliff harrowrock woodelves jomsburg nukland kr4'.split(' ')),Q=[];
