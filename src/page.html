@@ -32,9 +32,8 @@ header>*{pointer-events:auto}
 h1{color:#fff;font-size:32px;margin-right:auto;pointer-events:none;text-shadow:0 0 3px #0b4258,0 0 10px #0b4258,0 2px 14px #0b4258}
 .pill{min-height:44px;border:0;border-radius:10px;padding:0 14px;background:var(--bg);font-weight:700;white-space:nowrap;flex:none;box-shadow:0 2px 10px #0006}
 .pill[aria-pressed=true]{background:var(--gm);color:var(--gmink)}
-#party{display:flex;align-items:center;gap:6px;padding-right:6px;cursor:pointer}
-#party select{border:0;background:var(--soft);border-radius:7px;min-height:32px;padding:0 4px;font-weight:700;cursor:pointer}
-@media(max-width:799px){header{flex-wrap:wrap}h1{flex:1 0 100%}#listBtn{margin-left:auto}.pill{padding:0 11px}#party{gap:5px}#party .w{display:none}#party>span::first-letter{text-transform:uppercase}#party>span{display:inline-block}}
+#lv{cursor:pointer;padding:0 8px 0 12px}
+@media(max-width:799px){header{flex-wrap:wrap}h1{flex:1 0 100%}#listBtn{margin-left:auto}.pill{padding:0 11px}#lv{padding:0 4px 0 10px;flex:1 1 90px;max-width:150px}}
 #zoom{position:fixed;left:12px;bottom:max(14px,env(safe-area-inset-bottom));display:grid;gap:8px}
 #zoom button{width:44px;height:44px;padding:0;font-size:22px}
 #clr{position:fixed;left:68px;bottom:max(14px,env(safe-area-inset-bottom));color:var(--hot)}
@@ -43,7 +42,7 @@ h1{color:#fff;font-size:32px;margin-right:auto;pointer-events:none;text-shadow:0
 </style>
 <canvas id="map" tabindex="0" aria-label="Hex map of the Gathered Realms. Arrow keys move between hexes, plus and minus zoom. Use Places for a list."></canvas>
 <header><h1>The Gathered Realms</h1>
-<label class="pill" id="party"><span><span class="w">Party </span>level</span><select id="lv" aria-label="Party level"></select></label>
+<select class="pill" id="lv" aria-label="Difficulty"></select>
 <button class="pill" id="gmBtn" aria-pressed="true">GM notes</button>
 <button class="pill" id="listBtn">Places</button></header>
 <div id="zoom"><button class="pill" id="zin" aria-label="Zoom in">+</button><button class="pill" id="zout" aria-label="Zoom out">−</button></div>
@@ -80,10 +79,11 @@ h1{color:#fff;font-size:32px;margin-right:auto;pointer-events:none;text-shadow:0
 .ck i{width:24px;height:24px;border:2px solid var(--ink);border-radius:6px;display:grid;place-items:center;font:700 17px/1 system-ui;color:transparent}
 .ck[aria-checked=true] i{background:#1d7a45;border-color:#1d7a45;color:#fff}
 .jobgo,.jobtx{flex:1;border:0;background:none;text-align:left;padding:10px 14px 11px 0;line-height:1.4}
-.jobgo b,.jobgo span{display:block}.jobgo b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
-.jobgo span{color:var(--dim);font-size:15px}
-.done .jobgo b,.done .jobgo em,.done .jobtx,.struck{text-decoration:line-through;color:var(--dim)}
-.jobgo em{font-style:normal}
+.jobgo b,.jobgo>span,.jobtx>span,.job em{display:block;font-style:normal}.jobgo b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.jobgo>span,.jobtx>span{color:var(--dim);font-size:15px;margin-top:2px}
+.pips{letter-spacing:1px;color:var(--hot);font-size:.85em}.pips span{opacity:.28}.lv .pips{color:inherit}
+.row .pips,.row .pips span{font-size:13px;color:var(--hot)}
+.done .jobgo b,.done .jobgo em,.done .jobtx em,.struck{text-decoration:line-through;color:var(--dim)}
 .sub{font-weight:700;margin:12px 0 0!important}
 #find{display:grid;gap:8px;margin-bottom:12px}
 #find input{grid-column:1/-1}
@@ -156,11 +156,13 @@ S.forEach(o=>{o.jobs=[];o.s.forEach(a=>{const id=o.id+'.'+a.b+a.p;
   if(a.gm){a.q=id;o.jobs.push(id);Q.push({id,o,a})}
   (a.leads||[]).forEach((l,i)=>o.jobs.push(id+'.'+(i+1)))})});
 const TOTAL=S.reduce((n,o)=>n+o.jobs.length,0),isDone=q=>!!store.done[q],allDone=o=>o.jobs.length>0&&o.jobs.every(isDone);
-let party=+store.party||0;
-const suits=a=>!party||!a.lr||a.lr[0]<=party&&a.lr[1]>=party;
-// a place is off-level only if every adventure in it is
-const offLevel=o=>{const L=o.s.filter(a=>a.lr);return party&&L.length>0&&!L.some(suits)};
-const lvl=a=>!a.lv||/^Any/.test(a.lv)?'Any level':/^\d/.test(a.lv)?'Level '+a.lv:a.lv;
+const RANK=['','Easy','Moderate','Hard','Brutal','Deadly'];
+let diff=+store.diff||0;
+const suits=d=>!diff||d===diff;
+const has=o=>o.s.some(a=>a.d&&suits(a.d)||(a.ld||[]).some(suits));
+// job boards stay useful at any difficulty, so those places never fade
+const offRank=o=>diff&&o.jobs.length>0&&!o.st&&!BOARD.has(o.id)&&!has(o);
+const pips=d=>`<span class="pips" aria-hidden="true">${'◆'.repeat(d)}<span>${'◆'.repeat(5-d)}</span></span> ${RANK[d]}`;
 const hook=t=>{const P=t.split(/(?<=[.!?”])\s+(?=[A-Z“])/);let h=P.shift();while(h.length<55&&P.length)h+=' '+P.shift();return h};
 let gm=store.gm!==false,sel=null,view={x:110,y:74,s:6},flt={q:'',bk:''},dpr=1,VW=0,VH=0,mode='';
 
@@ -220,7 +222,7 @@ function icon(g,s,x,y,k){
   else if(s.k==='ship'){poly(g,'#fff',x-.32*k,y+.08*k,x+.32*k,y+.08*k,x+.18*k,y+.28*k,x-.18*k,y+.28*k);poly(g,'#fff',x-.02*k,y-.34*k,x+.26*k,y+.02*k,x-.02*k,y+.02*k)}
   else if(s.k==='shrine'){R(-.28,-.1,.1,.36);R(.18,-.1,.1,.36);R(-.34,-.24,.68,.12)}
   else{poly(g,'#fff',x,y-.36*k,x+.1*k,y-.1*k,x+.34*k,y,x+.1*k,y+.1*k,x,y+.36*k,x-.1*k,y+.1*k,x-.34*k,y,x-.1*k,y-.1*k)}}
-const match=s=>{if(flt.bk&&!s.s.some(a=>a.b===flt.bk))return false;if(party&&!s.s.some(a=>a.lr&&suits(a)))return false;
+const match=s=>{if(flt.bk&&!s.s.some(a=>a.b===flt.bk))return false;if(diff&&!has(s))return false;
   if(flt.q){const h=(s.n+' '+KIND[s.k]+' '+s.s.map(a=>(a.t||'')+' '+a.say+' '+(a.leads||[]).join(' ')+(gm&&a.gm?' '+a.gm:'')+' '+BOOK[a.b]).join(' ')).toLowerCase();return flt.q.toLowerCase().split(/\s+/).every(w=>h.includes(w))}return true};
 const AREA=[['The Far North',15,1.6],['Estenfird',37,9],['Gatland',7,15.5],['Vastavikland',10,23.6],['North Sea',29,18.5],['Hordaland',22,26.5],['Hrolfland',41,24.5],['Seagestreland',11,33.5],['Great Ocean Ûthaf',57,16],['The Tall Grass',34,51],['Old Forest',18.5,64],['Farrador',46.5,60.6],['The Blighted Lands',46,75],['Misty Isles',10,94.6],['Isle of the Outcasts',50,86.4],['The Petty Duchies',88,42],['The Great Mountains',80,33],['The Flooded Land',87,63.6],['The Salt Lake',100,64.4],['The Wild Country',76,80],['The Grand Kingdom',118,52]];
 let raf=0;const paint=()=>{raf=raf||requestAnimationFrame(draw)};
@@ -235,7 +237,7 @@ function draw(){raf=0;if(!mi.hidden)mini();const s=view.s,ox=VW/2-view.x*s,oy=VH
     if(o){cx.strokeStyle='#fff';cx.lineWidth=5;const L=()=>o.l.forEach(i=>{const b=by[i],X=sx(b.c,b.r),Y=sy(b.r);cx.beginPath();cx.moveTo(x,y);cx.quadraticCurveTo((x+X)/2,(y+Y)/2-Math.hypot(X-x,Y-y)*.18,X,Y);cx.stroke()});L();cx.strokeStyle='#e2461c';cx.lineWidth=2.5;cx.setLineDash([7,5]);L();cx.setLineDash([])}
     hexPath(cx,x,y,s*.98);cx.fillStyle='rgba(255,255,255,.35)';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=6;cx.stroke();cx.strokeStyle='#e2461c';cx.lineWidth=3;cx.stroke()}
   const vis=S.filter(o=>{if(s<6.5&&!o.st&&!flt.q&&!flt.bk&&!(sel&&at[sel.c+','+sel.r]&&(at[sel.c+','+sel.r]===o||at[sel.c+','+sel.r].l.includes(o.id))))return false;const x=sx(o.c,o.r),y=sy(o.r);return x>-60&&y>-40&&x<VW+60&&y<VH+40}),k=Math.max(s<6.5?5:7,Math.min(s*.98,s*.8+5));
-  vis.forEach(o=>{cx.globalAlpha=(filtered?!match(o):offLevel(o))?.22:1;icon(cx,o,sx(o.c,o.r),sy(o.r),k);
+  vis.forEach(o=>{cx.globalAlpha=(filtered?!match(o):offRank(o))?.22:1;icon(cx,o,sx(o.c,o.r),sy(o.r),k);
     if(store.seen[o.id]){const X=sx(o.c,o.r)+k*.5,Y=sy(o.r)-k*.5;disc(cx,'#fff',X,Y,k*.3);disc(cx,'#1d7a45',X,Y,k*.24)}});cx.globalAlpha=1;
   // labels, most important first, skipping any that would overlap
   const ord=o=>(sel&&at[sel.c+','+sel.r]===o?-9:0)+(sel&&at[sel.c+','+sel.r]?.l.includes(o.id)?-4:0)+(filtered&&match(o)?-5:0)+(o.k==='city'?0:o.st?1:2)-(o.pop||0)/1e5;
@@ -259,22 +261,22 @@ const goBtn=(a,b)=>`<button data-go="${b.id}">${nm(b)}<span>${far(a,b)}</span></
 const nearest=(a,n)=>S.filter(o=>o.st&&!(o.c===a.c&&o.r===a.r)).sort((x,y)=>dist(a,x)-dist(a,y)).slice(0,n);
 const ck=(q,name)=>`<button class="ck" role="checkbox" data-q="${q}" aria-checked="${isDone(q)}" aria-label="Finished: ${esc(name)}"><i aria-hidden="true">✓</i></button>`;
 // nearest suitable stories; finished ones stay, crossed out, and the next one joins below
-function board(o){const D=Q.filter(j=>j.o!==o&&suits(j.a)).map(j=>[dist(o,j.o),j]).sort((x,y)=>x[0]-y[0]),out=[];let live=0;
+function board(o){const D=Q.filter(j=>j.o!==o&&suits(j.a.d)).map(j=>[dist(o,j.o),j]).sort((x,y)=>x[0]-y[0]),out=[];let live=0;
   for(const [d,j] of D){if(live>=6||(d>14&&live>=3))break;const f=isDone(j.id);if(f&&d>14)continue;out.push(j);if(!f)live++}
-  const own=o.s.flatMap(a=>(a.leads||[]).map((l,i)=>[o.id+'.'+a.b+a.p+'.'+(i+1),l]));
+  const own=o.s.flatMap(a=>(a.leads||[]).map((l,i)=>[o.id+'.'+a.b+a.p+'.'+(i+1),l,a.ld[i]])).filter(x=>suits(x[2]));
   let h='<h3 id="jobs">Job board</h3>';
-  if(own.length)h+=`<p class="sub">In town</p><ul class="jobs">${own.map(([q,l])=>`<li class="job${isDone(q)?' done':''}">${ck(q,l)}<div class="jobtx">${esc(l)}</div></li>`).join('')}</ul>`;
-  h+=`<p class="sub">Nearby${party?', for level '+party:''}</p>`;
-  h+=out.length?`<ul class="jobs">${out.map(j=>{const n=j.a.t||j.o.n;return`<li class="job${isDone(j.id)?' done':''}">${ck(j.id,n)}<button class="jobgo" data-go="${j.o.id}" data-from="${o.id}"><b>${esc(n)}</b><em>${esc(hook(j.a.say))}</em><span>${lvl(j.a)} · ${j.a.t&&j.a.t!==j.o.n?esc(j.o.n)+', ':''}${far(o,j.o)}</span></button></li>`}).join('')}</ul>`:'';
-  if(!live)h+='<p>Every story for this level is finished.</p>';
+  if(own.length)h+=`<p class="sub">In town</p><ul class="jobs">${own.map(([q,l,d])=>`<li class="job${isDone(q)?' done':''}">${ck(q,l)}<div class="jobtx"><em>${esc(l)}</em><span>${pips(d)}</span></div></li>`).join('')}</ul>`;
+  h+=`<p class="sub">Nearby${diff?', '+RANK[diff].toLowerCase()+' only':''}</p>`;
+  h+=out.length?`<ul class="jobs">${out.map(j=>{const n=j.a.t||j.o.n;return`<li class="job${isDone(j.id)?' done':''}">${ck(j.id,n)}<button class="jobgo" data-go="${j.o.id}" data-from="${o.id}"><b>${esc(n)}</b><em>${esc(hook(j.a.say))}</em><span>${pips(j.a.d)} · ${j.a.t&&j.a.t!==j.o.n?esc(j.o.n)+', ':''}${far(o,j.o)}</span></button></li>`}).join('')}</ul>`:'';
+  if(!live)h+='<p>Every story at this difficulty is finished.</p>';
   return h}
 let from=null;
 function showSite(o){mode='site';const t=M.t[o.r][o.c],named=o.s.filter(a=>a.gm).length;
   let h=`<p class="meta">${KIND[o.k]}${o.pop?' of '+o.pop.toLocaleString('en-US'):''} · ${o.k==='ship'||t==='~'?TER[t][0]:TER[t][0]} · hex ${o.c+1}.${o.r+1}</p>`;
   if(from&&from!==o)h=`<button class="act" data-go="${from.id}" id="back">← ${esc(from.n)} job board</button>`+h;
-  o.s.forEach(a=>{const f=a.q&&isDone(a.q)?' class="struck"':'';if(a.t)h+=`<h3${f}>${esc(a.t)}</h3>`;if(a.lv)h+=`<span class="lv">${lvl(a)}</span>`;h+=`<p${f}>${esc(a.say)}</p>`;
+  o.s.forEach(a=>{const f=a.q&&isDone(a.q)?' class="struck"':'';if(a.t)h+=`<h3${f}>${esc(a.t)}</h3>`;if(a.d)h+=`<span class="lv">${pips(a.d)}</span>`;h+=`<p${f}>${esc(a.say)}</p>`;
     if(gm&&a.gm)h+=`<p class="gm"><b>GM only</b>${esc(a.gm)}</p>`;
-    h+=`<p class="src">From ${esc(BOOK[a.b])}${a.ot?', “'+esc(a.ot)+'”':''}, PDF page ${a.p}${a.b==='P2'?'. Battle map in the Prepared 2 map pack, PDF page '+MAPS[a.p]:''}</p>`;
+    h+=`<p class="src">From ${esc(BOOK[a.b])}${a.ot?', “'+esc(a.ot)+'”':''}, PDF page ${a.p}${a.d&&a.lv?/^Any/.test(a.lv)?', any level':/^\d/.test(a.lv)?', written for level '+a.lv:', written for '+a.lv.toLowerCase():''}${a.b==='P2'?'. Battle map in the Prepared 2 map pack, PDF page '+MAPS[a.p]:''}</p>`;
     if(a.q)h+=`<button class="act" data-q="${a.q}" aria-pressed="${isDone(a.q)}">${isDone(a.q)?'Story finished ✓':'Mark story finished'}</button>`});
   if(o.st||BOARD.has(o.id))h+=board(o);
   if(o.l.length)h+=`<h3>Threads from here</h3><div class="go">${o.l.map(i=>goBtn(o,by[i])).join('')}</div>`;
@@ -290,9 +292,9 @@ function showWild(a){mode='wild';const t=M.t[a.r][a.c],T=TER[t],pick=(l,k)=>l[Ma
   open(T[0],`<p class="meta">Open country · hex ${a.c+1}.${a.r+1}${kg?' · on the King’s Road':rd?' · on the road':''}${riv?' · river':''}</p><p>${T[2]}</p><h3>Passing through</h3><p>${pick(sky,41)}. ${pick(m,43)}.</p><button class="act" id="re">Roll again</button><h3>Nearby</h3><div class="go">${S.filter(o=>o).sort((x,y)=>dist(a,x)-dist(a,y)).slice(0,4).map(b=>goBtn(a,b)).join('')}</div>`);
   $('re').onclick=()=>{roll++;showWild(a);$('re').focus()}}
 function showList(){mode='list';sel=null;
-  open('Places',`<div id="find"><input id="q" type="search" placeholder="Search names and stories" aria-label="Search names and stories" value="${esc(flt.q)}"><label>Book<select id="bk"><option value="">All</option>${Object.entries(BOOK).sort((a,b)=>a[1]<b[1]?-1:1).map(([k,v])=>`<option value="${k}"${flt.bk===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label></div><p class="meta" id="cnt"></p><div class="go" id="rows"></div><h3>About this map</h3><p>One hex is about a day on foot. Settlements sit at least four hexes apart, and no two places touch. The books don’t share a world, so most of the geography and links between them are invented here. The Northlands coast follows the Player’s Guide map. Stories are short summaries: run the adventures from the books.</p><p>Towns, villages and other friendly stops have a job board. It lists the nearest stories for your party level. Tick one off and it’s crossed out everywhere. Your progress is saved in this browser only.</p><p>Tap empty hexes too. They have weather and something to meet. Encounters, rumors and jobs are inspired by The Great Book of Random Tables and The Game Master’s Terrain Guide.</p>`);
-  const tag=o=>{const a=o.s.find(a=>a.lv&&suits(a));return a?lvl(a):KIND[o.k]};
-  const fill=()=>{const L=S.filter(match).sort((a,b)=>a.n.replace(/^The /,'')<b.n.replace(/^The /,'')?-1:1);$('cnt').textContent=L.length+(L.length===1?' place':' places')+(party?' with an adventure for level '+party:'')+'. '+Object.keys(store.done).filter(isDone).length+' of '+TOTAL+' stories finished.';
+  open('Places',`<div id="find"><input id="q" type="search" placeholder="Search names and stories" aria-label="Search names and stories" value="${esc(flt.q)}"><label>Book<select id="bk"><option value="">All</option>${Object.entries(BOOK).sort((a,b)=>a[1]<b[1]?-1:1).map(([k,v])=>`<option value="${k}"${flt.bk===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label></div><p class="meta" id="cnt"></p><div class="go" id="rows"></div><h3>About this map</h3><p>One hex is about a day on foot. Settlements sit at least four hexes apart, and no two places touch. The books don’t share a world, so most of the geography and links between them are invented here. The Northlands coast follows the Player’s Guide map. Stories are short summaries: run the adventures from the books.</p><p>Towns, villages and other friendly stops have a job board. It lists the nearest stories, each rated from Easy to Deadly. The rating comes from the level in the book. Town troubles and “any level” stories have no set level, so those ratings are estimates. Tick one off and it’s crossed out everywhere. Your progress is saved in this browser only.</p><p>Tap empty hexes too. They have weather and something to meet. Encounters, rumors and jobs are inspired by The Great Book of Random Tables and The Game Master’s Terrain Guide.</p>`);
+  const tag=o=>{const L=o.s.flatMap(a=>[a.d,...(a.ld||[])]).filter(d=>d&&suits(d));if(!L.length)return KIND[o.k];const a=Math.min(...L),b=Math.max(...L);return a===b?pips(a):RANK[a]+' to '+RANK[b].toLowerCase()};
+  const fill=()=>{const L=S.filter(match).sort((a,b)=>a.n.replace(/^The /,'')<b.n.replace(/^The /,'')?-1:1);$('cnt').textContent=L.length+(L.length===1?' place':' places')+(diff?' with '+(diff===1?'an easy':'a '+RANK[diff].toLowerCase())+' story':'')+'. '+Object.keys(store.done).filter(isDone).length+' of '+TOTAL+' stories finished.';
     $('rows').innerHTML=L.map(o=>`<button class="row" data-go="${o.id}">${nm(o)}<span>${tag(o)}</span></button>`).join('');paint()};
   $('q').oninput=e=>{flt.q=e.target.value.trim();fill()};$('bk').onchange=e=>{flt.bk=e.target.value;fill()};fill()}
 function focusOn(a,zoom){const up=!wide()&&!$('panel').hidden?VH*.29:0,rt=wide()&&!$('panel').hidden?210:0,s=zoom?Math.max(view.s,zoom):view.s,to={s,x:wx(a.c,a.r)+rt/s,y:wy(a.r)+up/s},f={...view},t0=performance.now();
@@ -324,8 +326,8 @@ $('zin').onclick=()=>zoomAt(1.4,VW/2,VH/2);$('zout').onclick=()=>zoomAt(1/1.4,VW
 $('x').onclick=shut;$('clr').onclick=()=>{flt={q:'',bk:''};$('clr').hidden=true;paint()};$('listBtn').onclick=()=>mode==='list'?shut():showList();
 $('gmBtn').onclick=()=>{gm=!gm;store.gm=gm;save();$('gmBtn').setAttribute('aria-pressed',gm);const o=sel&&at[sel.c+','+sel.r];if(o&&mode==='site')showSite(o);else if(mode==='list')showList()};
 const again=()=>{const o=sel&&at[sel.c+','+sel.r],t=$('body').scrollTop;if(mode==='site'&&o)showSite(o);else if(mode==='list')showList();else return paint();$('body').scrollTop=t;paint()};
-$('lv').innerHTML='<option value="">Any</option>'+Array.from({length:20},(_,i)=>`<option>${i+1}</option>`).join('');$('lv').value=party||'';
-$('lv').onchange=e=>{party=+e.target.value;store.party=party;save();again()};
+$('lv').innerHTML='<option value="">Any difficulty</option>'+RANK.slice(1).map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');$('lv').value=diff||'';delete store.party;
+$('lv').onchange=e=>{diff=+e.target.value;store.diff=diff;save();again()};
 $('body').addEventListener('click',e=>{const k=e.target.closest('[data-q]');if(k){const q=k.dataset.q,c=k.className;if(isDone(q))delete store.done[q];else store.done[q]=1;save();again();document.querySelector(`#body [data-q="${q}"].${c}`)?.focus({preventScroll:true});return}
   const b=e.target.closest('[data-go]');if(b){const o=by[b.dataset.go],back=b.id==='back';from=b.dataset.from?by[b.dataset.from]:null;choose(o.c,o.r,true);$('ttl').focus({preventScroll:true});if(back)$('body').scrollTop=$('jobs').offsetTop-$('body').offsetTop-8}});
 const size=()=>{VW=innerWidth;VH=innerHeight;dpr=Math.min(2,devicePixelRatio||1);cv.width=VW*dpr;cv.height=VH*dpr;clamp();draw()};

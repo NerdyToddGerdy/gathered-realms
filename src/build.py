@@ -280,6 +280,10 @@ for s in sites:
     out.append(o)
 M=dict(w=W,h=H,t=[''.join(ter[c,r] for c in range(W)) for r in range(H)],rivers=[[list(k) for k in p] for p in rivers],roads=[[list(k) for k in p] for p in lines],king=[list(k) for k in king],sites=out)
 
+# difficulty ratings
+import ratings
+ratings.apply(M['sites'])
+
 # put the data into the page
 from pathlib import Path
 here=Path(__file__).resolve().parent
