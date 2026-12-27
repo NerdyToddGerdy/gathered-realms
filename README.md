@@ -1,6 +1,6 @@
 # The Gathered Realms
 
-One fantasy overworld with 261 places and 298 stories, drawn from a shelf of RPG adventure books. Tap a hex to read its story, GM secrets, source book and page.
+One fantasy overworld with 436 places and 497 stories, drawn from a shelf of RPG adventure books. Tap a hex to read its story, GM secrets, source book and page.
 
 - `index.html`: the players' map, and what visitors to the site see. It has no GM view, and the secrets aren't in the file. (They are still in this repo.)
 - `gm.html`: the full map. Switch to GM view for secrets, sources, party level and links between stories.
@@ -12,7 +12,7 @@ Settlements have a job board of nearby stories that you can filter by difficulty
 
 The pages are generated, so edit the files in `src/`:
 
-- `data1.py`, `data2.py`, `data3.py`: places and stories
+- `data1.py`, `data2.py`, `data3.py`, `data4.py`: places and stories (`data4.py` is the west: the Greenwold and the Great Sea)
 - `ratings.py`: difficulty ratings
 - `build.py`: terrain, roads, rivers and placement
 - `page.html`: the look and the controls

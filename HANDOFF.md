@@ -1,6 +1,6 @@
 # The Gathered Realms: handoff
 
-As of 27 December 2026. Everything below is pushed and live.
+As of 27 December 2026. Pushing `main` publishes the site, so what is live is the last pushed commit.
 
 ## What it is
 
@@ -28,6 +28,9 @@ These are his requests. Treat them as requirements.
 7. A difficulty rating on stories. He first asked for this instead of party level, then asked to keep party level as well.
 8. Separate GM and player views. Players only need to see difficulty. The GM can see campaign levels.
 9. People who go to the site's URL see the player page.
+10. For the third batch (the `DND` folder): add all the PDFs, reuse places where it makes sense, and add hex versions of the Greenwold and the Great Sea west of the existing map, so that the old map lies east of the Greenwold.
+11. The Wondrous One-Shots don't have to be in the Greenwold.
+12. The Greenwold and the older map are one landmass, with no water between them.
 
 He gave no preferences about code style, commits or testing.
 
@@ -40,12 +43,13 @@ Generated pages: **never edit `index.html`, `gm.html` or `players.html` by hand.
 | `src/data1.py` | The 50 towns from Fantasy Towns, each with three "leads" (town troubles) |
 | `src/data2.py` | Adventures from the first batch of PDFs. `S` = own hex, `X` = placed inside an existing settlement |
 | `src/data3.py` | Adventures from the second batch, same `S` and `X`. `N(x, y)` converts pixels on the Player's Guide map to hexes |
+| `src/data4.py` | The third batch: the Great Sea, Greenwold, Silverdales and Ardentia, plus one-shots placed on the older map. Also its book titles and ratings |
 | `src/ratings.py` | Difficulty rules, plus hand-set ratings |
 | `src/build.py` | Terrain, placement, rivers, roads, then writes both pages |
 | `check_views.py` | Browser check: opens every place in both views at three screen sizes |
 | `src/page.html` | All CSS, markup and JavaScript. `/*DATA*/` is replaced with the map data |
 
-- Grid: 128 x 98, pointy-top hexes, odd rows shifted right. Drawn on a canvas.
+- Grid: 262 x 98 (the older map is the eastern 128 columns), pointy-top hexes, odd rows shifted right. Drawn on a canvas.
 - Fields on a story: `t` title, `say` player-facing text, `gm` secret, `b` book code, `p` PDF page, `lv`/`lr` book level and its range, `d` difficulty 1-5, `leads`/`ld` town troubles and their difficulty, `i` ID, `ot` the book's own title when the place name was invented.
 - A story counts as a job if it has `d`. `build.py` sets `d` on every story that has `gm` text.
 - Progress is in `localStorage` under `gathered-realms`: `done`, `seen`, `gm`, `party`, `diff`. Both pages share it in the same browser.
@@ -58,6 +62,10 @@ Unless marked "Todd", Claude made these while building. They can be changed.
 |---|---|
 | Settlements at least 4 hexes apart, any two places at least 2 | Turns requirement 2 into a rule the build measures and prints |
 | Geography and links between books are mostly invented | The books don't share a world. The Northlands coast and towns do follow the Player's Guide map |
+| The Greenwold and Great Sea follow the maps in Caravan of Peril and The Star Tide | Todd asked for hex versions of them. Coasts and city positions are approximate |
+| The Silverdales, Ardentia and the south of the new land are invented positions | No map in the PDFs joins them to the Greenwold |
+| Brime, Knave Hill, Rutland and Lonely Cove moved to the south coast | Their stories need the sea, and the channel they stood on was filled in (requirement 12) |
+| One-shots that name no Greenwold location are mostly on the older map | Todd |
 | The King's Road has its own continent to the east | It needed a long, clear route. Its position across the sea is invented |
 | Short summaries in original wording, with book and page | The books are commercial. The GM still needs them to run anything |
 | Plain Python and one HTML template | Nothing to install, and Pages can serve the output directly |
@@ -65,16 +73,17 @@ Unless marked "Todd", Claude made these while building. They can be changed.
 | Difficulty comes from the book's level: up to 2 Easy, 4 Moderate, 7 Hard, 10 Brutal, above that Deadly (midpoint of the range) | Gives a fixed rating that doesn't depend on the party |
 | Party level appears only in GM view | Todd |
 | Party level and difficulty filters are exact and combine | Simple to understand. Stories with no set level fit any party |
-| Job boards: 112 settlements plus 9 friendly stops (`BOARD` in `page.html`) | "Everywhere that makes sense." Enemy camps and dungeons are left out |
+| Job boards: 174 settlements plus 9 friendly stops (`BOARD` in `page.html`) | "Everywhere that makes sense." Enemy camps and dungeons are left out |
 | Boards show up to 6 unfinished stories within 14 hexes, and look farther if fewer than 3 are close | Keeps remote towns from having empty boards |
 | The front page is the players' map, and the GM map is at `gm.html` | Todd |
 | The players' map is a separate build with secrets, books, pages, levels and links removed | A switch only hides text that is still in the page |
 
 ## Finished
 
-- All 26 different PDFs are used: 24 as story sources, the Great Book of Random Tables for encounters, rumors and odd jobs, and the Prepared 2 map pack for page references. Todd sent 28 files; two were repeats.
-- 261 places, 112 of them settlements, holding 298 stories.
-- 356 things to finish: 206 adventures and 150 town troubles.
+- First two batches: all 26 different PDFs are used: 24 as story sources, the Great Book of Random Tables for encounters, rumors and odd jobs, and the Prepared 2 map pack for page references. Todd sent 28 files; two were repeats.
+- Third batch: 116 books and adventures from the `DND` folder. Left out because they hold no story: character sheets, stat, spell and item cards, cheat sheets, DM screens, map packs, rules supplements, level adjustment guides, and duplicate or Pathfinder editions. There is no Wondrous One-Shot 67 in the folder.
+- 436 places, 174 of them settlements, holding 497 stories.
+- 510 things to finish: 360 adventures and 150 town troubles.
 - Pan, zoom, small world map, search, book filter, place list, deep links such as `#halfstead`, keyboard control, light and dark themes.
 - Job boards, crossed-out stories (on boards, story pages, lists and map labels), difficulty, party level, GM and player views.
 - nerdygerdy.net listing.
@@ -93,7 +102,7 @@ Possible next steps that he has not asked for: export and import of progress, so
 - **Progress stays in one browser.** It doesn't sync between devices or between GM and players.
 - **Changing a place ID, book code or page number resets saved progress for that story.** So does reordering a town's leads.
 - **Adding or moving places can shift others,** because placement and terrain are generated together. Check the build output and look at the map afterwards.
-- **198 ratings are estimates.** All 150 town troubles and 48 adventures have no set level in the books, so they were judged from short summaries.
+- **Many ratings are estimates.** All 150 town troubles and about 60 adventures have no set level in the books, so they were judged from short summaries.
 - **Few high-level adventures.** Past about level 12, most matches are "any level" stories.
 - **Coverage is the main plots,** not every room or stat block. Several Northlands towns are only names on the book's map, so their text describes the region.
 - **Some names are invented,** mainly for Out of the Box encounters and numbered King's Road sites. Out of the Box entries give the original title in the source line.
@@ -101,7 +110,7 @@ Possible next steps that he has not asked for: export and import of progress, so
 - **Fonts load from Google Fonts.** Offline, the page falls back to system fonts.
 - **Testing is one browser check,** `check_views.py`, run by hand. It needs Playwright. Nothing runs automatically on a push.
 - **The PDFs are not in the repo.** Checking or adding story text needs Todd's own copies. Keep them out, since the repo is public.
-- **The older copy in Claude is behind.** The private "The Gathered Realms" artifact has the 261-place map but no job boards, ratings or views. Treat the repo as the source of truth.
+- **The older copy in Claude is behind.** The private "The Gathered Realms" artifact has the 261-place map, without the west, and no job boards, ratings or views. Treat the repo as the source of truth.
 
 ## Working on it
 

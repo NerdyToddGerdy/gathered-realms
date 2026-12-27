@@ -9,7 +9,7 @@ Read `HANDOFF.md` for the owner's requirements, design decisions and why they we
 ## Commands
 
 ```sh
-python3 src/build.py      # regenerate the HTML pages (~7s, standard library only)
+python3 src/build.py      # regenerate the HTML pages (~10s, standard library only)
 python3 check_views.py .  # browser check of every place in both views (needs Playwright + Chromium)
 ```
 
@@ -24,13 +24,16 @@ There is no unit test suite, linter, package manager or CI. After a change, rebu
 - `data1.py`: towns from *Fantasy Towns*, via `t(...)`. Trailing positional strings are the town's `leads` (job board entries).
 - `data2.py`: adventure sites via `s(...)`, and extra stories hosted in an existing place via `x(host, ...)`.
 - `data3.py`: the same helpers for the enlarged map, with different signatures (`s` takes a `(col,row)` tuple). `N(X,Y)` converts Player's Guide map pixels to hex coordinates.
+- `data4.py`: the west (Great Sea, Greenwold, Silverdales, Ardentia), plus a few additions to the older map. Coordinates are absolute on the finished, wider map; `G` and `I` convert pixels of the two source maps and `E` takes a hex on the older map. It also holds the titles of its book codes (`BOOK`, GM page only), the difficulty of its "Any" stories (`d=`), and `LONG`, the roads drawn first.
 - `ratings.py`: difficulty 1–5, computed from a story's level range. `STORY` overrides that by `(place, book)`; `TOWN` has one digit per lead.
 
 ### Coordinates and placement
 
 - `data1`/`data2` rows are shifted down by `D=36` during the build; `data3` coordinates are absolute. `MOVE` in `build.py` overrides the position of a few sites.
 - Coordinates are only a target. Each site goes to the nearest hex that suits its `terr` and spacing (settlements at least 4 hexes apart, anything else 2). The build prints `moved ...` when a site lands more than 3 away, and exits with `cannot place <id>` if nothing fits.
-- Everything shares one RNG (`random.seed(11)`). Adding or reordering sites, or adding any `random` call, can shift other sites, rivers and roads, so expect map changes beyond the site you edited.
+- The build has two halves. The older, eastern map is laid out first in its own 128-column coordinates; then everything is shifted right by `data4.OFF` columns and the west is added with its own seed (`random.seed(23)`). Changing `data4.S` therefore can't move anything placed by the first half.
+- The halves were joined by filling the water between them (`SEAM` in `build.py`, with its own seed). The four older places in `data4.SHORE` need the sea, so the build moves them to the south coast and redraws their roads. Two older rivers are carried on to the sea at Knave Hill.
+- Each half shares one RNG (`random.seed(11)` for the older map). Adding or reordering sites, or adding any `random` call, can shift other sites, rivers and roads, so expect map changes beyond the site you edited.
 - Rivers are routed through specific place IDs in the `chain(...)` calls, so renaming or removing a place can break the build.
 
 ### GM and player copies
@@ -48,10 +51,12 @@ Story IDs are `<place id>.<book code><page>`, with `.<n>` appended for the nth l
 
 ### Things to keep in sync
 
-- New book code: add its title to `BOOK` in `page.html`. Stories from `P2` also need a battle map page in `MAPS`.
+- New book code: add its title to `BOOK` in `page.html`, or in `data4.py` for sources used there.
+- Region labels (`AREA` in `page.html`) use finished-map columns, so they move if `OFF` changes.
+- Stories from `P2` also need a battle map page in `MAPS`.
 - Adding or removing a lead: update that town's digits in `TOWN` (the build asserts the counts match).
 - A story rated "any level" generally needs a `STORY` entry; without one it is rated from the range 1–20.
-- The place and story counts (261 and 298) are hard-coded in `README.md` and the `page.html` meta tags.
+- The place and story counts (436 and 497) are hard-coded in `README.md` and the `page.html` meta tags.
 
 ## Content rules
 

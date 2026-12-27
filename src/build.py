@@ -1,5 +1,5 @@
 import math, random, heapq, json
-import data1, data2, data3
+import data1, data2, data3, data4
 D=36
 up=lambda pts:[(a,b+D) for a,b in pts]
 random.seed(11)
@@ -137,17 +137,19 @@ for s in sorted(sites,key=lambda s:(not s.get('road'),s['c'] if s.get('road') el
     place[s['id']]=best[1]
     if best[0]>3: print('moved',s['id'],round(best[0],1),(s['c'],s['r']),'->',best[1])
 ST=dict(plain=None,hill='h',mtn='m',forest='f',darkwood='d',swamp='w',desert='e',jungle='j',snow='n',waste='k',volcano='v',islet='p',lakewood='f',river='p',lakeisle='p',salt='a',tundra='t')
-for s in sites:
-    k=place[s['id']];t=s['terr']
-    if t=='plain' and ter[k] in 'mhfwj': ter[k]='p'
-    if ST.get(t): ter[k]=ST[t]
-    if t in('forest','swamp','darkwood','jungle'):
-        for x in nb(*k):
-            if ter[x] in 'pgth' and x not in place.values() and random.random()<.6: ter[x]=ST[t]
-    if t=='lakewood':
-        free=[x for x in nb(*k) if x not in place.values() and ter[x]!='~']
-        for x in free[:2]: ter[x]='l'
-    if t=='coast' and ter[k] in 'm': ter[k]='h'
+def stamp(L):
+    for s in L:
+        k=place[s['id']];t=s['terr']
+        if t=='plain' and ter[k] in 'mhfwj': ter[k]='p'
+        if ST.get(t): ter[k]=ST[t]
+        if t in('forest','swamp','darkwood','jungle'):
+            for x in nb(*k):
+                if ter[x] in 'pgth' and x not in place.values() and random.random()<.6: ter[x]=ST[t]
+        if t=='lakewood':
+            free=[x for x in nb(*k) if x not in place.values() and ter[x]!='~']
+            for x in free[:2]: ter[x]='l'
+        if t=='coast' and ter[k] in 'm': ter[k]='h'
+stamp(sites)
 # rivers
 def path(a,goal,cost,h=None):
     D={a:0};prev={};q=[(0,a)]
@@ -232,6 +234,121 @@ occ=set(place.values())
 for a,b in zip(KR,KR[1:]):
     p=path(P(a),lambda k:k==P(b),lambda x,y:1+.01*g(y[0],y[1],3)+(9 if y in occ and y!=P(b) else 0)); king+=p if not king else p[1:]
 KS=set(zip(king,king[1:]))
+# ---------------- the west ----------------
+# Everything above lays out the older, eastern map in its own coordinates, exactly as it was.
+# From here on the map is OFF columns wider: shift what exists, then add the west (data4).
+OFF=data4.OFF;OLD=[s['id'] for s in sites];OW=W;W+=OFF
+G,I=data4.G,data4.I
+sh=lambda k:(k[0]+OFF,k[1])
+ter={**{(c,r):'~' for r in range(H) for c in range(W)},**{sh(k):t for k,t in ter.items()}}
+place={i:sh(k) for i,k in place.items()}
+rivers=[[sh(k) for k in p] for p in rivers];rset={sh(k) for k in rset}
+roads=[[sh(k) for k in p] for p in roads];roadset={sh(k) for k in roadset}
+king=[sh(k) for k in king];KS={(sh(a),sh(b)) for a,b in KS}
+random.seed(23);_g.clear()
+gl=lambda *p:[G(*x) for x in p]
+GREEN=gl((640,30),(600,60),(585,130),(640,170),(690,200),(760,260),(820,330),(850,420),(815,500),(870,560),(1000,560),(1080,600),(1060,660),(1000,720),(960,755),(880,765),(800,715),(725,700),(690,755),(760,790),(870,790),(900,815),(850,840),(730,830),(705,880),(770,930),(850,980),(890,1040),(930,1085),(1000,1110),(1090,1130),(1130,1175),(1080,1230),(1040,1300),(1050,1400),(1020,1480),(970,1560),(960,1650),(1000,1750),(1080,1815),(1350,1790),(1500,1815),(1700,1810),(1900,1810),(2020,1760),(2085,1650),(2060,1480),(2110,1400),(2100,1250),(2120,1120),(2070,1000),(2100,890),(2170,860),(2340,870),(2340,370),(2200,360),(2130,300),(2090,190),(2010,80),(1500,60),(1000,70))
+# islands: (x, y) on the Great Sea map, radius in hexes, terrain (None = mixed)
+ISL=[((610,130),2,None),((420,200),1.7,None),((375,255),1.2,None),((550,290),1.7,'h'),((600,330),1.9,'h'),((665,310),1.5,'h'),((590,390),1.3,None),((330,395),1.4,'h'),((785,290),1.5,None),((835,330),1.0,None),((960,355),1.6,'m'),((1000,390),1.2,'h'),
+ ((1130,480),2.0,'j'),((1180,530),1.4,'j'),((1465,385),2.3,'h'),((1530,430),1.5,'h'),((1400,350),1.3,'h'),((1625,140),1.8,'n'),((1560,170),1.3,'n'),((1680,190),1.2,'n'),((645,580),1.7,None),((590,620),1.2,None),((470,730),1.5,None),((520,770),1.1,None),((430,775),1.1,None),
+ ((1565,560),1.6,'m'),((1330,560),1.5,'j'),((1210,650),1.8,'j'),((1150,690),1.3,'j'),((1265,690),1.3,'j'),((930,700),1.8,'j'),((850,770),2.4,'j'),((775,840),1.9,'j'),((690,900),2.1,'k'),((960,770),1.2,'j'),((1650,800),2.3,'j'),((1560,860),1.9,'j'),((1600,730),1.3,'k'),
+ ((1430,1010),2.2,'j'),((672,1050),1.6,'h'),((505,1130),2.0,'m'),((555,1180),1.3,'h'),((1330,1340),2.4,None),((1400,1390),1.7,None),((1260,1300),1.5,None),((790,1410),1.9,'h'),((730,1450),1.2,'h'),((440,1370),1.9,None),((420,900),1.9,'j'),((290,800),1.7,'j'),((290,920),1.7,'j'),((240,850),1.1,'j'),
+ ((900,1500),1.9,None),((1090,1420),1.8,'j'),((620,1500),1.6,None),((400,1540),1.9,'j')]
+ISL=[(I(*p),w,t) for p,w,t in ISL]+[((63,57),2,'j')]
+RIDW=[(gl(*l),w) for l,w in [(((700,130),(860,160),(1000,190),(1250,150),(1500,190),(1750,170),(2000,230)),1.5),(((930,220),(960,330),(980,440)),1.3),(((1230,260),(1400,320)),.7),(((2020,330),(2070,480),(2040,600),(2090,700)),1.2),(((740,870),(790,870)),1.1),(((1040,1560),(1110,1650),(1210,1690)),1.1),(((1820,990),(1850,1030)),.9),(((1620,1230),(1830,1200)),.7)]]+[([(103,74),(108,76),(113,76.5)],1.1),([(100,86),(102,89)],1.0)]
+FORW=[gl((1100,480),(1300,440),(1500,490),(1800,500),(1860,650),(1800,790),(1600,770),(1400,810),(1250,770),(1110,700)),gl((1540,780),(1760,780),(1760,900),(1560,890)),gl((1400,220),(1650,250),(1620,350),(1420,330)),[(109,89),(117,88),(117,95),(109,95)],[(115,72),(121,72),(121,81),(116,80)]]
+DESW=[gl((1840,1150),(2110,1130),(2120,1450),(1960,1460),(1830,1340)),[(101,81),(109,86),(111,91),(104,91),(100,85)]]
+SWPW=[(G(1140,1380),3.4),(G(1090,1310),2.2)]
+LAKW=[([G(1040,1030),G(1065,1030)],.9),([G(1385,635),G(1435,635)],1.6),([(106.5,83),(107.5,85)],1.2)]
+def west(k):
+    c,r=k;p=(c+.5*(r&1),r);w=lambda s,a:(p[0]+(fb(*p,s,.33)-.5)*a,p[1]+(fb(*p,s+1,.33)-.5)*a)
+    if c<1 or r<1 or r>H-2: return '~',None
+    q=w(1,1.8)
+    for o,rad,t in ISL:
+        if math.hypot(q[0]-o[0],(q[1]-o[1])*.87)<rad: return 'i',t
+    return ('g',None) if inside(q,GREEN) else ('~',None)
+new={}
+for k in ter:
+    if k[0]<OFF+4 and ter[k]=='~':
+        a,t=west(k)
+        if a!='~': new[k]=(a,t)
+for k in list(new):                                  # drop specks
+    if not any(x in new or ter[x]!='~' for x in nb(*k)): del new[k]
+for k,(a,t) in new.items():
+    p=(k[0]+.5*(k[1]&1),k[1]);q=(p[0]+(fb(*p,5,.4)-.5)*3,p[1]+(fb(*p,6,.4)-.5)*3);n=fb(*p,7,.35);X,Y=(q[0]-66)*22.26+690,(q[1]-6)*19.28+100
+    if t: ter[k]=t if n<.62 or t in 'nk' else 'h' if t!='h' else 'p';continue
+    z='f' if n>.6 else 'h' if n<.34 else 'p'
+    if a=='g':
+        if Y>1180 and Y<1540 and X<1850: z='h' if n<.45 else 'g' if n<.62 else 'e'        # the Barrens
+        if any(inside(q,x) for x in FORW): z='f'
+        if any(inside(q,x) for x in DESW): z='e'
+        if Y<130+(n-.5)*160: z='n'
+        elif Y<230 and n>.45: z='f'
+        if math.hypot(X-1610,Y-1470)<95: z='k'
+        if any(math.hypot(q[0]-c[0],q[1]-c[1])<w for c,w in SWPW): z='w'
+        d=min(dpoly(q,l)/w for l,w in RIDW)
+        if d<1: z='m'
+        elif d<1.8 and z in 'pfge': z='h'
+        if any(dpoly(p,l)<w for l,w in LAKW): z='l'
+    ter[k]=z
+# the seam: fill the water between the two halves so they are one continent, down to a shared south coast.
+# It has its own noise, so changing it doesn't alter the terrain on either side.
+SEAM=[(120,.6),(139,.6),(140,24),(140,47),(139.5,79),(138.5,82),(134,86.5),(129.5,90),(126.5,94),(122,94)]
+keep=random.getstate(),dict(_g);random.seed(29);_g.clear()
+for k in sorted(k for k in ter if ter[k]=='~'):
+    c,r=k;x=c+.5*(r&1)
+    if not 0<r<H-1 or not inside((x+(fb(x,r,1,.33)-.5)*1.5,r+(fb(x,r,2,.33)-.5)*1.5),SEAM): continue
+    n=fb(x,r,7,.35);d=dpoly((x,r+(fb(x,r,6,.4)-.5)*3),[(122,9),(129,10),(134,8.5),(140,11)])
+    z='f' if n>.58 else 'h' if n<.36 else 'p'
+    if r<5+(n-.5)*5: z='n'
+    elif d<1.1: z='m'
+    elif d<2: z='h'
+    elif 59<r<80 and x<130.5+(fb(x,r,8,.3)-.5)*9: z='e'
+    ter[k]=z
+_g.clear();random.setstate(keep[0]);_g.update(keep[1])
+# places whose stories need the sea move from the filled channel to the new south coast; their roads are redrawn
+gone={place.pop(i) for i in data4.SHORE}
+for i,k in data4.SHORE.items(): byid[i]['c'],byid[i]['r']=k
+roads=[p for p in roads if p[0] not in gone and p[-1] not in gone];roadset={k for p in roads for k in p}
+WEST=[dict(a) for a in data4.S];sites+=WEST;byid.update({s['id']:s for s in WEST})
+for s in sorted(WEST+[byid[i] for i in data4.SHORE],key=lambda s:(not s['settle'],rank.get(s['terr'],3),-s.get('pop',0))):
+    best=None;c0,r0=round(s['c']),round(s['r'])
+    for r in range(max(0,r0-10),min(H,r0+11)):
+        for c in range(max(0,c0-10),min(W,c0+11)):
+            d=math.hypot(c+.5*(r&1)-s['c'],(r-s['r'])*.87)
+            if d<=9 and (not best or d<best[0]) and ok((c,r),s): best=(d,(c,r))
+    if not best: raise SystemExit('cannot place '+s['id'])
+    place[s['id']]=best[1]
+    if best[0]>3: print('moved',s['id'],round(best[0],1),(round(s['c'],1),round(s['r'],1)),'->',best[1])
+stamp(WEST)
+# the two rivers that ran into the channel now join and reach the sea at Knave Hill
+ends=sorted((p for p in rivers if p[-1] in((135,53),(136,66))),key=lambda p:p[-1][1])
+flow=lambda a,b:None if ter[b]=='~' else 1+(3 if ter[b] in 'mv' else .8 if ter[b]=='h' else 0)+g(b[0],b[1],778)*2+(6 if b in place.values() and b!=P('knave') else 0)
+assert len(ends)==2
+ends[0]+=path(ends[0][-1],lambda k:k==ends[1][-1],flow)[1:]
+ends[1]+=path(ends[1][-1],lambda k:k==P('knave'),flow)[1:]
+ends[1]+=path(P('knave'),lambda k:ter[k]=='~',lambda a,b:1)[1:]
+rset.update(ends[0]+ends[1])
+chain(G(1980,330),[P('bloom')],G(1040,640))
+chain(G(2060,700),[P('thile')],G(1110,1170))
+chain((112,78),[P('fairhaven'),P('mysteries')],(119,97))
+chain(G(1500,1400),[],G(1500,1810))
+SET+=[s['id'] for s in WEST if s['settle'] and s['terr'] not in('islet','sea')]
+NEW=set(SET)-set(OLD)|{i for i in data4.SHORE if byid[i]['settle']}
+par={a:a for a in SET};deg={a:0 for a in SET};at={P(a):a for a in SET}
+for p in roads:
+    a,b=at[p[0]],at[p[-1]];deg[a]+=1;deg[b]+=1;par[fd(a)]=fd(b)
+F=sorted((dist(P(a),P(b)),a,b) for i,a in enumerate(SET) for b in SET[i+1:] if (a in NEW or b in NEW or fd(a)!=fd(b)) and dist(P(a),P(b))<17)
+for a,b in data4.LONG:
+    if addroad(a,b,99): par[fd(a)]=fd(b)
+for d,a,b in F:
+    if fd(a)!=fd(b) and addroad(a,b,d*2+4): par[fd(a)]=fd(b)
+for d,a,b in F:
+    if d<=7 and deg[a]<3 and deg[b]<3 and not any(P(a) in p and P(b) in p for p in roads): addroad(a,b,d+3)
+comps={}
+for a in SET: comps.setdefault(fd(a),[]).append(a)
+print('road networks with the west',len(comps),[c[:3] for c in comps.values()])
+
 # split roads into unique segments
 seg=set()
 for p in roads:
@@ -275,13 +392,14 @@ for s in sites:
     o=dict(id=s['id'],n=s['name'],k=s['kind'],c=c,r=r,st=int(s['settle']),l=s['links'],s=[])
     if s['book']=='FT': o['pop']=s['pop'];o['s'].append(dict(b='FT',p=s['page'],say=s['say'],leads=s['leads']))
     else: o['s'].append(dict(b=s['book'],p=s['page'],lv=s['lv'],lr=rng(s['lv']),say=s['say'],gm=s['gm'],**({'ot':OT[s['id']]} if s['id'] in OT else {})))
-    for x in data2.X+data3.X:
-        if x['host']==s['id']: o['s'].insert([q['title'] for q in data3.X if q['host']==x['host'] and q['first']].index(x['title']) if x.get('first') else 99,dict(t=x['title'],b=x['book'],p=x['page'],lv=x['lv'],lr=rng(x['lv']),say=x['say'],gm=x['gm'])); o['l']+= [q for q in x['links'] if q not in o['l']]
+    for x in data2.X+data3.X+data4.X:
+        if x['host']==s['id']: o['s'].insert([q['title'] for q in data3.X+data4.X if q['host']==x['host'] and q['first']].index(x['title']) if x.get('first') else 99,dict(t=x['title'],b=x['book'],p=x['page'],lv=x['lv'],lr=rng(x['lv']),say=x['say'],gm=x['gm'])); o['l']+= [q for q in x['links'] if q not in o['l']]
     out.append(o)
-M=dict(w=W,h=H,t=[''.join(ter[c,r] for c in range(W)) for r in range(H)],rivers=[[list(k) for k in p] for p in rivers],roads=[[list(k) for k in p] for p in lines],king=[list(k) for k in king],sites=out)
+M=dict(w=W,h=H,t=[''.join(ter[c,r] for c in range(W)) for r in range(H)],rivers=[[list(k) for k in p] for p in rivers],roads=[[list(k) for k in p] for p in lines],king=[list(k) for k in king],sites=out,books=data4.BOOK)
 
 # difficulty ratings
 import ratings
+ratings.STORY.update(data4.RATE)
 ratings.apply(M['sites'])
 
 # story ids, used to save progress
@@ -293,6 +411,7 @@ for s in M['sites']:
 # the players' copy: no GM text, books, pages, levels or links between stories
 P = json.loads(json.dumps(M))
 P['players'] = 1
+del P['books']
 for s in P['sites']:
     s['l'] = []
     for a in s['s']:
