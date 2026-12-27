@@ -284,9 +284,30 @@ M=dict(w=W,h=H,t=[''.join(ter[c,r] for c in range(W)) for r in range(H)],rivers=
 import ratings
 ratings.apply(M['sites'])
 
+# story ids, used to save progress
+import re
+for s in M['sites']:
+    for a in s['s']:
+        a['i'] = f"{s['id']}.{a['b']}{a['p']}"
+
+# the players' copy: no GM text, books, pages, levels or links between stories
+P = json.loads(json.dumps(M))
+P['players'] = 1
+for s in P['sites']:
+    s['l'] = []
+    for a in s['s']:
+        a['say'] = re.sub(r' \(PDF page \d+\)', '', a['say'])
+        for k in ('gm', 'b', 'p', 'ot', 'lv', 'lr'):
+            a.pop(k, None)
+
 # put the data into the page
 from pathlib import Path
-here=Path(__file__).resolve().parent
-data=json.dumps(M,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
-page=(here/'page.html').read_text(encoding='utf-8')
-(here.parent/'index.html').write_text(page.replace('/*DATA*/',data,1),encoding='utf-8')
+here = Path(__file__).resolve().parent
+page = (here/'page.html').read_text(encoding='utf-8')
+for name, d in (('index.html', M), ('players.html', P)):
+    data = json.dumps(d, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+    out = page.replace('/*DATA*/', data, 1)
+    if name == 'players.html':
+        out = re.sub(r'<!--gm-->.*?<!--/gm-->', '', out, flags=re.S)
+        out = re.sub(r'/\*gm\*/.*?/\*/gm\*/', '', out, flags=re.S)
+    (here.parent/name).write_text(out, encoding='utf-8')

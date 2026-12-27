@@ -2,13 +2,14 @@
 
 One fantasy overworld with 261 places and 298 stories, drawn from a shelf of RPG adventure books. Tap a hex to read its story, GM secrets, source book and page.
 
-**Spoilers:** the page includes GM notes. Players should stay away.
+- `index.html`: the full map. It opens in player view; switch to GM view for secrets, sources, party level and links between stories.
+- `players.html`: the map to send to players. It has no GM view, and the secrets aren't in the file. (They are still in this repo.)
 
 Settlements have a job board of nearby stories that you can filter by difficulty. Finished stories are crossed out, and progress is saved in the browser (`localStorage`).
 
 ## Editing
 
-`index.html` is the whole site and is generated, so edit the files in `src/`:
+Both pages are generated, so edit the files in `src/`:
 
 - `data1.py`, `data2.py`, `data3.py`: places and stories
 - `ratings.py`: difficulty ratings
