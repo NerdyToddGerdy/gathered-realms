@@ -304,10 +304,21 @@ for s in P['sites']:
 from pathlib import Path
 here = Path(__file__).resolve().parent
 page = (here/'page.html').read_text(encoding='utf-8')
-for name, d in (('index.html', M), ('players.html', P)):
+for name, d in (('gm.html', M), ('index.html', P)):
     data = json.dumps(d, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     out = page.replace('/*DATA*/', data, 1)
-    if name == 'players.html':
+    if name == 'index.html':
         out = re.sub(r'<!--gm-->.*?<!--/gm-->', '', out, flags=re.S)
         out = re.sub(r'/\*gm\*/.*?/\*/gm\*/', '', out, flags=re.S)
     (here.parent/name).write_text(out, encoding='utf-8')
+
+# the players' map used to live here, so send old links to the front page
+(here.parent/'players.html').write_text('''<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>The Gathered Realms</title>
+<script>location.replace('./' + location.hash)</script>
+<noscript><meta http-equiv="refresh" content="0;url=./"></noscript>
+<p><a href="./">The Gathered Realms</a></p>
+</html>
+''', encoding='utf-8')

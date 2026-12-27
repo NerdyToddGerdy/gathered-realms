@@ -10,17 +10,17 @@ with P() as p:
         c=b.new_context(viewport={'width':w,'height':h});g=c.new_page();g.on('pageerror',lambda e:print('ERR',w,e))
         def shot(n):g.wait_for_timeout(450);g.screenshot(path=f'{OUT}/{n}{w}.png')
         info=lambda:g.evaluate("()=>({gm:document.querySelectorAll('.gm').length,src:document.querySelectorAll('.src').length,thr:/Threads/.test(body.innerText),lev:/[Ll]evel|Tier/.test(body.innerText),jobs:document.querySelectorAll('.jobgo').length,ov:document.documentElement.scrollWidth})")
-        g.goto(U+'index.html#halfstead');shot('a');print(w,'player',info())
+        g.goto(U+'gm.html#halfstead');shot('a');print(w,'player',info())
         g.select_option('#vw','1');g.select_option('#pl','3');shot('b');print('gm3',info())
         g.select_option('#lv','5');print('gm3 deadly',info(),g.locator('.jobs').count(),g.inner_text('#body')[-420:-180].replace('\n',' '))
         g.select_option('#lv','2');g.evaluate("jobs.scrollIntoView()");shot('c')
         g.locator('.ck').first.click();g.click('#listBtn');print(g.inner_text('#cnt'),g.locator('#bk').count());shot('e')
         g.select_option('#vw','');print(g.inner_text('#cnt'),g.locator('#bk').count(),'pl hidden',g.locator('#pl').is_hidden())
-        g.goto(U+'players.html#halfstead');shot('d');print('players',info(),g.locator('#vw,#pl').count(),'done',g.locator('.done').count(),g.input_value('#lv'))
-        for f in('index.html','players.html'):
-            for v in(('1','') if f[0]=='i' else ('',)):
+        g.goto(U+'index.html#halfstead');shot('d');print('players',info(),g.locator('#vw,#pl').count(),'done',g.locator('.done').count(),g.input_value('#lv'))
+        for f in('gm.html','index.html'):
+            for v in(('1','') if f[0]=='g' else ('',)):
                 g.goto(U+f);
-                if f[0]=='i':g.select_option('#vw',v)
+                if f[0]=='g':g.select_option('#vw',v)
                 if v:g.select_option('#pl','')
                 g.select_option('#lv','');g.click('#listBtn')
                 ids=g.evaluate("[...document.querySelectorAll('#rows button')].map(x=>x.dataset.go)");bad=0

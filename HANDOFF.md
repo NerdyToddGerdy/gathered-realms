@@ -8,9 +8,10 @@ A clickable hex map that puts the adventures from Todd's RPG PDFs into one fanta
 
 | | |
 |---|---|
-| Repo | `NerdyToddGerdy/gathered-realms` (public, branch `main`; the site was last changed in `460ce3c`) |
-| Main map | https://nerdytoddgerdy.github.io/gathered-realms/ |
-| Players' map | https://nerdytoddgerdy.github.io/gathered-realms/players.html |
+| Repo | `NerdyToddGerdy/gathered-realms` (public, branch `main`) |
+| Players' map (front page) | https://nerdytoddgerdy.github.io/gathered-realms/ |
+| GM map | https://nerdytoddgerdy.github.io/gathered-realms/gm.html |
+| Old players' address | https://nerdytoddgerdy.github.io/gathered-realms/players.html (redirects to the front page) |
 | Listed on | https://nerdygerdy.net, under "Tools for your table" (repo `NerdyToddGerdy/nerdy-gerdy-games`, `index.html`) |
 | Hosting | GitHub Pages, from the root of `main`. A push goes live in about a minute |
 
@@ -26,12 +27,13 @@ These are his requests. Treat them as requirements.
 6. Finished stories are crossed out.
 7. A difficulty rating on stories. He first asked for this instead of party level, then asked to keep party level as well.
 8. Separate GM and player views. Players only need to see difficulty. The GM can see campaign levels.
+9. People who go to the site's URL see the player page.
 
 He gave no preferences about code style, commits or testing.
 
 ## How it works
 
-Generated pages: **never edit `index.html` or `players.html` by hand.** Edit `src/`, then run `python3 src/build.py` (standard library only). Rebuilding the current source gives byte-identical pages.
+Generated pages: **never edit `index.html`, `gm.html` or `players.html` by hand.** Edit `src/`, then run `python3 src/build.py` (standard library only). Rebuilding the current source gives byte-identical pages.
 
 | File | Holds |
 |---|---|
@@ -65,8 +67,8 @@ Unless marked "Todd", Claude made these while building. They can be changed.
 | Party level and difficulty filters are exact and combine | Simple to understand. Stories with no set level fit any party |
 | Job boards: 112 settlements plus 9 friendly stops (`BOARD` in `page.html`) | "Everywhere that makes sense." Enemy camps and dungeons are left out |
 | Boards show up to 6 unfinished stories within 14 hexes, and look farther if fewer than 3 are close | Keeps remote towns from having empty boards |
-| Main map opens in player view | It is linked from a public homepage, so visitors shouldn't land on spoilers |
-| `players.html` is a separate build with secrets, books, pages, levels and links removed | A switch only hides text that is still in the page |
+| The front page is the players' map, and the GM map is at `gm.html` | Todd |
+| The players' map is a separate build with secrets, books, pages, levels and links removed | A switch only hides text that is still in the page |
 
 ## Finished
 
@@ -77,19 +79,17 @@ Unless marked "Todd", Claude made these while building. They can be changed.
 - Job boards, crossed-out stories (on boards, story pages, lists and map labels), difficulty, party level, GM and player views.
 - nerdygerdy.net listing.
 
-Last checked at 360, 390 and 1280 px wide: no page errors, every place opens in both views, no sideways scrolling, and no GM text in `players.html`.
+Last checked at 360, 390 and 1280 px wide: no page errors, every place opens in both views, no sideways scrolling, and no GM text in the players' map.
 
 ## Still planned
 
-Nothing is committed to. One question is waiting for Todd:
-
-- **Homepage wording.** The nerdygerdy.net listing says "Made for GMs, so expect spoilers," which is out of date now that the map opens in player view. The suggested replacement is "Browse as a player, or switch to GM view for the secrets." He hasn't answered, so ask before changing it (`index.html`, line 181).
+Nothing is committed to, and no questions are waiting for Todd.
 
 Possible next steps that he has not asked for: export and import of progress, so it can move between devices.
 
 ## Known problems and limits
 
-- **Secrets are not truly private.** `players.html` is clean, but the main map and the public repo both contain the GM text.
+- **Secrets are not truly private.** The front page is clean, but `gm.html` and the public repo both contain the GM text.
 - **Progress stays in one browser.** It doesn't sync between devices or between GM and players.
 - **Changing a place ID, book code or page number resets saved progress for that story.** So does reordering a town's leads.
 - **Adding or moving places can shift others,** because placement and terrain are generated together. Check the build output and look at the map afterwards.
@@ -108,6 +108,6 @@ Possible next steps that he has not asked for: export and import of progress, so
 1. Edit `src/`, then run `python3 src/build.py`.
 2. The last output line should still show `min any 2 min settlement 4`.
 3. Run `python3 check_views.py .` and look for `ERR` lines or a `bad` count above 0.
-4. Commit the source and both generated pages together. Pushing to `main` publishes them.
+4. Commit the source and the generated pages together. Pushing to `main` publishes them.
 
-If you add a story field that players shouldn't see, also add it to the list `build.py` removes for `players.html`.
+If you add a story field that players shouldn't see, also add it to the list `build.py` removes for the players' map (`index.html`).

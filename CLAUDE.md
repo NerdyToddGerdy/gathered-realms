@@ -1,0 +1,58 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+The Gathered Realms is a clickable fantasy hex map of places and stories drawn from RPG adventure books. It is a static site: a Python script generates two self-contained HTML pages: the players' map (`index.html`, the public front page) and the full GM map (`gm.html`).
+
+Read `HANDOFF.md` for the owner's requirements, design decisions and why they were made, known problems, and open questions.
+
+## Commands
+
+```sh
+python3 src/build.py      # regenerate the HTML pages (~7s, standard library only)
+python3 check_views.py .  # browser check of every place in both views (needs Playwright + Chromium)
+```
+
+There is no unit test suite, linter, package manager or CI. After a change, rebuild and confirm the last output line still shows `min any 2 min settlement 4`. Then run `check_views.py`: there should be no `ERR` lines, every `bad` count should be 0, and `ov` should equal the window width. It also prints a folder of screenshots to look at.
+
+`index.html`, `gm.html` and `players.html` (a redirect from the players' map's old address) are generated but committed, because GitHub Pages serves the root of `main` directly. Never edit them by hand; edit `src/`, rebuild, and commit the output with the source. Pushing to `main` publishes the live site. The build is deterministic, so rebuilding unchanged source should produce no diff.
+
+## Architecture
+
+`src/build.py` runs top to bottom as one script: terrain → site placement → rivers → roads → JSON → HTML. It inserts the data at `/*DATA*/` in `src/page.html`, which holds all the CSS and JS (canvas drawing, side panel, filters, job boards).
+
+- `data1.py`: towns from *Fantasy Towns*, via `t(...)`. Trailing positional strings are the town's `leads` (job board entries).
+- `data2.py`: adventure sites via `s(...)`, and extra stories hosted in an existing place via `x(host, ...)`.
+- `data3.py`: the same helpers for the enlarged map, with different signatures (`s` takes a `(col,row)` tuple). `N(X,Y)` converts Player's Guide map pixels to hex coordinates.
+- `ratings.py`: difficulty 1–5, computed from a story's level range. `STORY` overrides that by `(place, book)`; `TOWN` has one digit per lead.
+
+### Coordinates and placement
+
+- `data1`/`data2` rows are shifted down by `D=36` during the build; `data3` coordinates are absolute. `MOVE` in `build.py` overrides the position of a few sites.
+- Coordinates are only a target. Each site goes to the nearest hex that suits its `terr` and spacing (settlements at least 4 hexes apart, anything else 2). The build prints `moved ...` when a site lands more than 3 away, and exits with `cannot place <id>` if nothing fits.
+- Everything shares one RNG (`random.seed(11)`). Adding or reordering sites, or adding any `random` call, can shift other sites, rivers and roads, so expect map changes beyond the site you edited.
+- Rivers are routed through specific place IDs in the `chain(...)` calls, so renaming or removing a place can break the build.
+
+### GM and player copies
+
+`gm.html` contains everything, and hides GM content in player view. `index.html` must not contain GM content at all. `build.py` enforces that in two ways:
+
+- It deletes GM keys from each story (`gm`, `b`, `p`, `ot`, `lv`, `lr`) and empties the site links. **Any new GM-only field must be added to that list.**
+- It strips markup between `<!--gm-->` and `<!--/gm-->`, and JS between `/*gm*/` and `/*/gm*/`.
+
+In page JS, `M.players` marks the player copy and `gm` is the current view. Story IDs in `index.html` still include the book code and page.
+
+### Saved progress
+
+Story IDs are `<place id>.<book code><page>`, with `.<n>` appended for the nth lead in a town. They are the keys for progress in `localStorage` (`gathered-realms`), so changing a place ID, book code or page, or reordering leads, resets or misassigns users' progress.
+
+### Things to keep in sync
+
+- New book code: add its title to `BOOK` in `page.html`. Stories from `P2` also need a battle map page in `MAPS`.
+- Adding or removing a lead: update that town's digits in `TOWN` (the build asserts the counts match).
+- A story rated "any level" generally needs a `STORY` entry; without one it is rated from the range 1–20.
+- The place and story counts (261 and 298) are hard-coded in `README.md` and the `page.html` meta tags.
+
+## Content rules
+
+Stories are short summaries in original wording with page references. Do not paste text from the source books, and keep the PDFs out of this public repo.
