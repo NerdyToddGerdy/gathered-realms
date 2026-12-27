@@ -32,6 +32,7 @@ These are his requests. Treat them as requirements.
 11. The Wondrous One-Shots don't have to be in the Greenwold.
 12. The Greenwold and the older map are one landmass, with no water between them.
 13. Roads and places in the Greenwold and the Great Sea match the printed maps. The Broken Tower is off the beaten path, and the Long Road goes north of it.
+14. GM view shows the PDF behind each story clearly: book, page and file name, at the top of the story. The GM page opens in GM view.
 
 He gave no preferences about code style, commits or testing.
 
@@ -46,6 +47,7 @@ Generated pages: **never edit `index.html`, `gm.html` or `players.html` by hand.
 | `src/data3.py` | Adventures from the second batch, same `S` and `X`. `N(x, y)` converts pixels on the Player's Guide map to hexes |
 | `src/data4.py` | The third batch: the Great Sea, Greenwold, Silverdales and Ardentia, plus one-shots placed on the older map. Also its book titles and ratings |
 | `src/greenwold.py` | Coast, woods, mountains, roads, rivers and islands traced from the printed maps |
+| `src/files.py` | The PDF file name for each book code |
 | `src/ratings.py` | Difficulty rules, plus hand-set ratings |
 | `src/build.py` | Terrain, placement, rivers, roads, then writes both pages |
 | `check_views.py` | Browser check: opens every place in both views at three screen sizes |
@@ -54,7 +56,7 @@ Generated pages: **never edit `index.html`, `gm.html` or `players.html` by hand.
 - Grid: 262 x 98 (the older map is the eastern 128 columns), pointy-top hexes, odd rows shifted right. Drawn on a canvas.
 - Fields on a story: `t` title, `say` player-facing text, `gm` secret, `b` book code, `p` PDF page, `lv`/`lr` book level and its range, `d` difficulty 1-5, `leads`/`ld` town troubles and their difficulty, `i` ID, `ot` the book's own title when the place name was invented.
 - A story counts as a job if it has `d`. `build.py` sets `d` on every story that has `gm` text.
-- Progress is in `localStorage` under `gathered-realms`: `done`, `seen`, `gm`, `party`, `diff`. Both pages share it in the same browser.
+- Progress is in `localStorage` under `gathered-realms`: `done`, `seen`, `party`, `diff`. Both pages share it in the same browser.
 
 ## Decisions and why
 

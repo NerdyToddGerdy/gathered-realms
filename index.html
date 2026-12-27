@@ -66,7 +66,7 @@ h1{color:#fff;font-size:32px;margin-right:auto;pointer-events:none;text-shadow:0
 .lv{display:inline-block;background:var(--ink);color:var(--bg);font-weight:700;border-radius:6px;padding:0 9px;margin-bottom:8px}
 .gm{background:var(--gm);color:var(--gmink);border-radius:10px;padding:12px 16px}
 .gm b{display:block}
-.src{color:var(--dim);font-size:15px}
+.src{border:2px solid var(--gm);border-radius:10px;padding:10px 14px;margin:10px 0;font-size:16px;line-height:1.4;display:grid;gap:2px}.src span{font-weight:700}.src code{font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;color:var(--dim)}
 #back{border:0;padding:0;margin:0 0 4px;text-align:left;text-decoration:underline;text-underline-offset:3px}
 #body ul{padding-left:20px;margin:6px 0 12px}#body li{margin-bottom:8px}
 .go{display:grid;gap:6px;margin:6px 0 14px}
@@ -160,7 +160,7 @@ S.forEach(o=>{o.jobs=[];o.s.forEach(a=>{const id=a.i;
 const TOTAL=S.reduce((n,o)=>n+o.jobs.length,0),isDone=q=>!!store.done[q],allDone=o=>o.jobs.length>0&&o.jobs.every(isDone);
 const RANK=['','Easy','Moderate','Hard','Brutal','Deadly'];
 let diff=+store.diff||0;
-let gm=!M.players&&store.gm===true,party=+store.party||0;
+let gm=!M.players,party=+store.party||0;
 // level only counts in GM view; stories without a level suit any party
 const suits=(d,lr)=>(!diff||d===diff)&&(!gm||!party||!lr||lr[0]<=party&&lr[1]>=party);
 const has=o=>o.s.some(a=>a.d&&suits(a.d,a.lr)||(a.ld||[]).some(d=>suits(d)));
@@ -230,7 +230,7 @@ function icon(g,s,x,y,k){
   else if(s.k==='shrine'){R(-.28,-.1,.1,.36);R(.18,-.1,.1,.36);R(-.34,-.24,.68,.12)}
   else{poly(g,'#fff',x,y-.36*k,x+.1*k,y-.1*k,x+.34*k,y,x+.1*k,y+.1*k,x,y+.36*k,x-.1*k,y+.1*k,x-.34*k,y,x-.1*k,y-.1*k)}}
 const match=s=>{if(flt.bk&&!s.s.some(a=>a.b===flt.bk))return false;if(picky()&&!has(s))return false;
-  if(flt.q){const h=(s.n+' '+KIND[s.k]+' '+s.s.map(a=>(a.t||'')+' '+a.say+' '+(a.leads||[]).join(' ')+(gm&&a.gm?' '+a.gm:'')+(gm?' '+BOOK[a.b]:'')).join(' ')).toLowerCase();return flt.q.toLowerCase().split(/\s+/).every(w=>h.includes(w))}return true};
+  if(flt.q){const h=(s.n+' '+KIND[s.k]+' '+s.s.map(a=>(a.t||'')+' '+a.say+' '+(a.leads||[]).join(' ')+(gm&&a.gm?' '+a.gm:'')+(gm?' '+BOOK[a.b]+' '+M.files[a.b]:'')).join(' ')).toLowerCase();return flt.q.toLowerCase().split(/\s+/).every(w=>h.includes(w))}return true};
 const AREA=[['The Far North',149,1.6],['Estenfird',171,9],['Gatland',141,15.5],['Vastavikland',144,23.6],['North Sea',163,18.5],['Hordaland',156,26.5],['Hrolfland',175,24.5],['Seagestreland',145,33.5],['Great Ocean Ûthaf',191,16],['The Tall Grass',168,51],['Old Forest',152.5,64],['Farrador',180.5,60.6],['The Blighted Lands',180,75],['Misty Isles',144,94.6],['Isle of the Outcasts',184,86.4],['The Petty Duchies',222,42],['The Great Mountains',214,33],['The Flooded Land',221,63.6],['The Salt Lake',234,64.4],['The Wild Country',210,80],['The Grand Kingdom',252,52],['The Greenwold',88,43.5],['The Great Sea',34,30.5],['Highland Reaches',74,9],['The Tanglebrier',95,32.6],['The Barrens',101,66],['Asharu Desert',125,66.3],['Old Empyrean',97,81],['Gulf of Night',82,82.3],['Ardentia',110.5,81],['The Silverdales',131,28.5],['Harpy Coast',66.5,53],['Golden Archipelago',27,45],['Labryne Basin',35,69],['Serene Deeps',33,54.5],['Westward Straits',14,48]];
 let raf=0;const paint=()=>{raf=raf||requestAnimationFrame(draw)};
 function draw(){raf=0;if(!mi.hidden)mini();const s=view.s,ox=VW/2-view.x*s,oy=VH/2-view.y*s;cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#0e4a63';cx.fillRect(0,0,VW,VH);
@@ -277,13 +277,13 @@ function board(o){const D=Q.filter(j=>j.o!==o&&suits(j.a.d,j.a.lr)).map(j=>[dist
   h+=out.length?`<ul class="jobs">${out.map(j=>{const n=j.a.t||j.o.n;return`<li class="job${isDone(j.id)?' done':''}">${ck(j.id,n)}<button class="jobgo" data-go="${j.o.id}" data-from="${o.id}"><b>${esc(n)}</b><em>${esc(hook(j.a.say))}</em><span>${pips(j.a.d)}${lvl(j.a)} · ${j.a.t&&j.a.t!==j.o.n?esc(j.o.n)+', ':''}${far(o,j.o)}</span></button></li>`}).join('')}</ul>`:'';
   if(!live)h+=`<p>${Q.some(j=>j.o!==o&&suits(j.a.d,j.a.lr))?'Every story that fits is finished.':'No story fits both this level and this difficulty. Try changing one of them.'}</p>`;
   return h}
+
 let from=null;
 function showSite(o){mode='site';const t=M.t[o.r][o.c],named=o.s.filter(a=>a.gm).length;
   let h=`<p class="meta">${KIND[o.k]}${o.pop?' of '+o.pop.toLocaleString('en-US'):''} · ${o.k==='ship'||t==='~'?TER[t][0]:TER[t][0]} · hex ${o.c+1}.${o.r+1}</p>`;
   if(from&&from!==o)h=`<button class="act" data-go="${from.id}" id="back">← ${esc(from.n)} job board</button>`+h;
   o.s.forEach(a=>{const f=a.q&&isDone(a.q)?' class="struck"':'';if(a.t)h+=`<h3${f}>${esc(a.t)}</h3>`;if(a.d)h+=`<span class="lv">${pips(a.d)}${lvl(a)}</span>`;h+=`<p${f}>${esc(a.say)}</p>`;
     if(gm&&a.gm)h+=`<p class="gm"><b>GM only</b>${esc(a.gm)}</p>`;
-    if(gm)h+=`<p class="src">From ${esc(BOOK[a.b])}${a.ot?', “'+esc(a.ot)+'”':''}, PDF page ${a.p}${a.b==='P2'?'. Battle map in the Prepared 2 map pack, PDF page '+MAPS[a.p]:''}</p>`;
     if(a.q)h+=`<button class="act" data-q="${a.q}" aria-pressed="${isDone(a.q)}">${isDone(a.q)?'Story finished ✓':'Mark story finished'}</button>`});
   if(o.st||BOARD.has(o.id))h+=board(o);
   if(gm&&o.l.length)h+=`<h3>Threads from here</h3><div class="go">${o.l.map(i=>goBtn(o,by[i])).join('')}</div>`;
@@ -336,7 +336,7 @@ $('lv').innerHTML='<option value="">Any difficulty</option>'+RANK.slice(1).map((
 const views=()=>{if(M.players)return;$('vw').value=gm?'1':'';$('vw').classList.toggle('on',gm);$('pl').hidden=!gm};
 if(!M.players){$('pl').innerHTML='<option value="">Any level</option>'+Array.from({length:20},(_,i)=>`<option value="${i+1}">Level ${i+1}</option>`).join('');$('pl').value=party||'';
   $('pl').onchange=e=>{party=+e.target.value;store.party=party;save();again()};
-  $('vw').onchange=e=>{gm=!!e.target.value;store.gm=gm;if(!gm)flt.bk='';save();views();again()}}
+  $('vw').onchange=e=>{gm=!!e.target.value;if(!gm)flt.bk='';save();views();again()}}
 $('lv').onchange=e=>{diff=+e.target.value;store.diff=diff;save();again()};
 $('body').addEventListener('click',e=>{const k=e.target.closest('[data-q]');if(k){const q=k.dataset.q,c=k.className;if(isDone(q))delete store.done[q];else store.done[q]=1;save();again();document.querySelector(`#body [data-q="${q}"].${c}`)?.focus({preventScroll:true});return}
   const b=e.target.closest('[data-go]');if(b){const o=by[b.dataset.go],back=b.id==='back';from=b.dataset.from?by[b.dataset.from]:null;choose(o.c,o.r,true);$('ttl').focus({preventScroll:true});if(back)$('body').scrollTop=$('jobs').offsetTop-$('body').offsetTop-8}});

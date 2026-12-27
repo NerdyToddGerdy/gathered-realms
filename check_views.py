@@ -10,7 +10,7 @@ with P() as p:
         c=b.new_context(viewport={'width':w,'height':h});g=c.new_page();g.on('pageerror',lambda e:print('ERR',w,e))
         def shot(n):g.wait_for_timeout(450);g.screenshot(path=f'{OUT}/{n}{w}.png')
         info=lambda:g.evaluate("()=>({gm:document.querySelectorAll('.gm').length,src:document.querySelectorAll('.src').length,thr:/Threads/.test(body.innerText),lev:/[Ll]evel|Tier/.test(body.innerText),jobs:document.querySelectorAll('.jobgo').length,ov:document.documentElement.scrollWidth})")
-        g.goto(U+'gm.html#halfstead');shot('a');print(w,'player',info())
+        g.goto(U+'gm.html#halfstead');print('opens in GM view',g.input_value('#vw')=='1',g.locator('.src').count());g.select_option('#vw','');shot('a');print(w,'player',info())
         g.select_option('#vw','1');g.select_option('#pl','3');shot('b');print('gm3',info())
         g.select_option('#lv','5');print('gm3 deadly',info(),g.locator('.jobs').count(),g.inner_text('#body')[-420:-180].replace('\n',' '))
         g.select_option('#lv','2');g.evaluate("jobs.scrollIntoView()");shot('c')

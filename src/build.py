@@ -1,5 +1,5 @@
 import math, random, heapq, json
-import data1, data2, data3, data4, greenwold as gw
+import data1, data2, data3, data4, greenwold as gw, files
 D=36
 up=lambda pts:[(a,b+D) for a,b in pts]
 random.seed(11)
@@ -410,13 +410,15 @@ for s in sites:
     for x in data2.X+data3.X+data4.X:
         if x['host']==s['id']: o['s'].insert([q['title'] for q in data3.X+data4.X if q['host']==x['host'] and q['first']].index(x['title']) if x.get('first') else 99,dict(t=x['title'],b=x['book'],p=x['page'],lv=x['lv'],lr=rng(x['lv']),say=x['say'],gm=x['gm'])); o['l']+= [q for q in x['links'] if q not in o['l']]
     out.append(o)
-M=dict(w=W,h=H,t=[''.join(ter[c,r] for c in range(W)) for r in range(H)],rivers=[[list(k) for k in p] for p in rivers],roads=[[list(k) for k in p] for p in lines],king=[list(k) for k in king],sites=out,books=data4.BOOK)
+M=dict(w=W,h=H,t=[''.join(ter[c,r] for c in range(W)) for r in range(H)],rivers=[[list(k) for k in p] for p in rivers],roads=[[list(k) for k in p] for p in lines],king=[list(k) for k in king],sites=out,books=data4.BOOK,files=files.FILES)
 
 # difficulty ratings
 import ratings
 ratings.STORY.update(data4.RATE)
 ratings.apply(M['sites'])
 
+lost={a['b'] for s in M['sites'] for a in s['s']}-set(files.FILES)
+assert not lost,('no PDF file name in files.py for',lost)
 # story ids, used to save progress
 import re
 for s in M['sites']:
@@ -426,7 +428,7 @@ for s in M['sites']:
 # the players' copy: no GM text, books, pages, levels or links between stories
 P = json.loads(json.dumps(M))
 P['players'] = 1
-del P['books']
+del P['books'], P['files']
 for s in P['sites']:
     s['l'] = []
     for a in s['s']:

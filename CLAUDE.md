@@ -39,7 +39,7 @@ There is no unit test suite, linter, package manager or CI. After a change, rebu
 
 ### GM and player copies
 
-`gm.html` contains everything, and hides GM content in player view. `index.html` must not contain GM content at all. `build.py` enforces that in two ways:
+`gm.html` contains everything. It always opens in GM view, and hides GM content in player view. `index.html` must not contain GM content at all. `build.py` enforces that in two ways:
 
 - It deletes GM keys from each story (`gm`, `b`, `p`, `ot`, `lv`, `lr`) and empties the site links. **Any new GM-only field must be added to that list.**
 - It strips markup between `<!--gm-->` and `<!--/gm-->`, and JS between `/*gm*/` and `/*/gm*/`.
@@ -52,7 +52,7 @@ Story IDs are `<place id>.<book code><page>`, with `.<n>` appended for the nth l
 
 ### Things to keep in sync
 
-- New book code: add its title to `BOOK` in `page.html`, or in `data4.py` for sources used there.
+- New book code: add its PDF's file name to `files.py` (the build stops without it) and its title to `BOOK` in `page.html`, or in `data4.py` for sources used there.
 - Region labels (`AREA` in `page.html`) use finished-map columns, so they move if `OFF` changes.
 - Stories from `P2` also need a battle map page in `MAPS`.
 - Adding or removing a lead: update that town's digits in `TOWN` (the build asserts the counts match).

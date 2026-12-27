@@ -3,7 +3,7 @@
 One fantasy overworld with 434 places and 497 stories, drawn from a shelf of RPG adventure books. Tap a hex to read its story, GM secrets, source book and page.
 
 - `index.html`: the players' map, and what visitors to the site see. It has no GM view, and the secrets aren't in the file. (They are still in this repo.)
-- `gm.html`: the full map. Switch to GM view for secrets, sources, party level and links between stories.
+- `gm.html`: the full map. It opens in GM view, with secrets, party level, links between stories, and the PDF (book, page and file name) behind each one. Switch to player view to hide them.
 - `players.html`: the old address of the players' map. It redirects to `index.html`.
 
 Settlements have a job board of nearby stories that you can filter by difficulty. Finished stories are crossed out, and progress is saved in the browser (`localStorage`).
