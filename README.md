@@ -10,6 +10,8 @@ One hex is about 6 miles, four hexes are a day on foot, and a scale on the map s
 
 Settlements have a job board of nearby stories that you can filter by difficulty. Finished stories are crossed out, and progress is saved in the browser (`localStorage`).
 
+**Save or load progress**, at the top of the Places list, moves it to another device or between a GM and players: save a file (or copy it as text), then load it and choose to merge or replace, with an undo. The file holds only ids and filter settings, never names or story text.
+
 ## Editing
 
 The pages are generated, so edit the files in `src/`:
