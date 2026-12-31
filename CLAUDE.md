@@ -55,7 +55,7 @@ In page JS, `M.players` marks the player copy and `gm` is the current view. Stor
 
 ### Saved progress
 
-Story IDs are `<place id>.<book code><page>`, with `.<n>` appended for the nth lead in a town. They are the keys for progress in `localStorage` (`gathered-realms`), so changing a place ID, book code or page, or reordering leads, resets or misassigns users' progress. If a story must move to another place, add its old and new ID to the list under `store.done` in `page.html`.
+Story IDs are `<place id>.<book code><page>`, with `.<n>` appended for the nth lead in a town. They are the keys for progress in `localStorage` (`gathered-realms`), so changing a place ID, book code or page, or reordering leads, resets or misassigns users' progress. If a story must move to another place, add its old and new ID to `RENAMED` in `page.html` (loaded files use it too).
 
 ### Things to keep in sync
 

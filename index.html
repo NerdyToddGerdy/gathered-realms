@@ -103,6 +103,9 @@ h1{color:#fff;font-size:32px;text-shadow:0 0 3px #0b4258,0 0 10px #0b4258,0 2px 
 #find input{grid-column:1/-1}
 #find label{font-size:14px;color:var(--dim)}
 #find input,#find select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--soft);padding:0 12px;font-size:16px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.act:disabled{opacity:.45;cursor:default}
+#code{display:block;width:100%;height:96px;margin:4px 0 8px;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:inherit;padding:8px 12px;font:16px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+#note{border:2px solid var(--ink);border-radius:10px;padding:12px 16px 2px;margin:12px 0}#note:empty{display:none}
 </style>
 <aside id="panel" aria-live="polite" hidden>
 <div id="bar"><h2 id="ttl" tabindex="-1"></h2><button id="x" aria-label="Close">×</button></div>
@@ -164,7 +167,8 @@ store.seen=store.seen||{};
 const save=()=>{try{localStorage.setItem('gathered-realms',JSON.stringify(store))}catch(e){}};
 store.done=store.done||{};
 // stories that moved to another place keep their tick: old id, new id
-for(const [a,b] of [['ignika.VS23','blazing.VS23']])if(a in store.done){store.done[b]=store.done[a];delete store.done[a];save()}
+const RENAMED=[['ignika.VS23','blazing.VS23']];
+for(const [a,b] of RENAMED)if(a in store.done){store.done[b]=store.done[a];delete store.done[a];save()}
 /* ---------- stories you can finish ---------- */
 // one job per adventure, and one per bit of local trouble in a town
 const BOARD=new Set('camp guru g6 undercliff harrowrock woodelves jomsburg nukland kr4'.split(' ')),Q=[];
@@ -327,11 +331,74 @@ function showWild(a){mode='wild';const t=M.t[a.r][a.c],T=TER[t],pick=(l,k)=>l[Ma
   open(T[0],`<p class="meta">Open country · hex ${a.c+1}.${a.r+1}${kg?' · on the King’s Road':rd?' · on the road':''}${riv?' · river':''}</p><p>${T[2]}</p><h3>${gm?'Passing through':'Weather'}</h3><p>${pick(sky,41)}.${gm?' '+pick(m,43)+'.':''}</p>${gm?'<button class="act" id="re">Roll again</button>':''}<h3>Nearby</h3><div class="go">${S.filter(o=>o).sort((x,y)=>dist(a,x)-dist(a,y)).slice(0,4).map(b=>goBtn(a,b)).join('')}</div>`);
   if(gm)$('re').onclick=()=>{roll++;showWild(a);$('re').focus()}}
 function showList(){mode='list';sel=null;
-  open('Places',`<div id="find"><input id="q" type="search" placeholder="Search names and stories" aria-label="Search names and stories" value="${esc(flt.q)}">${gm?`<label>Book<select id="bk"><option value="">All</option>${Object.entries(BOOK).sort((a,b)=>a[1]<b[1]?-1:1).map(([k,v])=>`<option value="${k}"${flt.bk===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:''}</div><p class="meta" id="cnt"></p><div class="go" id="rows"></div>${gm?'<h3>For your players</h3><p>Send them <a href="players.html">the players’ map</a>. It has no GM view, and the secrets, books and levels aren’t in the page at all.</p>':''}<h3>About this map</h3><p>One hex is about 6 miles, and four hexes are a day on foot. The Long Road from Mara to Grayhaven takes 20 days. Settlements sit at least four hexes apart, and no two places touch. The books don’t share a world, so most of the geography and links between them are invented here. The Northlands coast follows the Player’s Guide map. Stories are short summaries: run the adventures from the books.</p><p>Towns, villages and other friendly stops have a job board. It lists the nearest stories, each rated from Easy to Deadly. ${gm?'The rating comes from the level in the book. Town troubles and “any level” stories have no set level, so those ratings are estimates. In GM view you can also set a party level.':''} Tick one off and it’s crossed out everywhere. Your progress is saved in this browser only.</p><p>Tap empty hexes too. ${gm?'They have weather and something to meet.':'They have weather and their own terrain.'} Encounters, rumors and jobs are inspired by The Great Book of Random Tables and The Game Master’s Terrain Guide.</p>`);
+  open('Places',`<div id="find"><input id="q" type="search" placeholder="Search names and stories" aria-label="Search names and stories" value="${esc(flt.q)}">${gm?`<label>Book<select id="bk"><option value="">All</option>${Object.entries(BOOK).sort((a,b)=>a[1]<b[1]?-1:1).map(([k,v])=>`<option value="${k}"${flt.bk===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:''}</div><p class="meta" id="cnt"></p><button class="act" id="move">Save or load progress</button><div class="go" id="rows"></div>${gm?'<h3>For your players</h3><p>Send them <a href="players.html">the players’ map</a>. It has no GM view, and the secrets, books and levels aren’t in the page at all.</p>':''}<h3>About this map</h3><p>One hex is about 6 miles, and four hexes are a day on foot. The Long Road from Mara to Grayhaven takes 20 days. Settlements sit at least four hexes apart, and no two places touch. The books don’t share a world, so most of the geography and links between them are invented here. The Northlands coast follows the Player’s Guide map. Stories are short summaries: run the adventures from the books.</p><p>Towns, villages and other friendly stops have a job board. It lists the nearest stories, each rated from Easy to Deadly. ${gm?'The rating comes from the level in the book. Town troubles and “any level” stories have no set level, so those ratings are estimates. In GM view you can also set a party level.':''} Tick one off and it’s crossed out everywhere. Your progress is saved in this browser. To move or share it, use Save or load progress, above the list.</p><p>Tap empty hexes too. ${gm?'They have weather and something to meet.':'They have weather and their own terrain.'} Encounters, rumors and jobs are inspired by The Great Book of Random Tables and The Game Master’s Terrain Guide.</p>`);
   const tag=o=>{const L=o.s.flatMap(a=>[a.d&&suits(a.d,a.lr)&&a.d,...(a.ld||[]).filter(d=>suits(d))]).filter(Boolean);if(!L.length)return KIND[o.k];const a=Math.min(...L),b=Math.max(...L);return a===b?pips(a):RANK[a]+' to '+RANK[b].toLowerCase()};
   const fill=()=>{const L=S.filter(match).sort((a,b)=>a.n.replace(/^The /,'')<b.n.replace(/^The /,'')?-1:1);$('cnt').textContent=L.length+(L.length===1?' place':' places')+(diff?' with '+(diff===1?'an easy':'a '+RANK[diff].toLowerCase())+' story':'')+(gm&&party?(diff?' for level ':' with something for level ')+party:'')+'. '+Object.keys(store.done).filter(isDone).length+' of '+TOTAL+' stories finished.';
     $('rows').innerHTML=L.map(o=>`<button class="row" data-go="${o.id}">${nm(o)}<span>${tag(o)}</span></button>`).join('');paint()};
+  $('move').onclick=()=>{incoming=loaded=null;told='';showProgress();$('ttl').focus({preventScroll:true})};
   $('q').oninput=e=>{setPath(null);flt.q=e.target.value.trim();fill()};if(gm)$('bk').onchange=e=>{setPath(null);flt.bk=e.target.value;fill()};fill()}
+/* ---------- moving progress between browsers ---------- */
+// The file holds ids and numbers only, never names or story text: a GM can hand it to players.
+const LIMIT=200000,JOBS=new Set(S.flatMap(o=>o.jobs));
+let incoming=null,loaded=null,told='';
+
+const ticked=m=>Object.keys(m).filter(k=>m[k]);
+function pack(){const d={app:'gathered-realms',v:1,done:ticked(store.done).filter(k=>JOBS.has(k)),seen:ticked(store.seen).filter(k=>Object.hasOwn(by,k)),diff};
+  
+  return JSON.stringify(d)}
+// what was loaded is untrusted: keep only ids this map has, and numbers in range
+function unpack(text){if(text.length>LIMIT)throw'That is too big to be a progress file.';
+  let d;try{d=JSON.parse(text)}catch(e){throw'That is not saved progress from this map. Check that all of it is there.'}
+  if(!d||d.app!=='gathered-realms'||d.v!==1||!Array.isArray(d.done)||!Array.isArray(d.seen))throw'That is not saved progress from this map.';
+  let skipped=0;const keep=(l,ok)=>[...new Set(l.filter(k=>{const y=typeof k==='string'&&ok(k);if(!y)skipped++;return y}))];
+  const num=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max?v:null,moved=k=>(RENAMED.find(r=>r[0]===k)||[k,k])[1];
+  const got={done:keep(d.done.map(moved),k=>JOBS.has(k)),seen:keep(d.seen,k=>Object.hasOwn(by,k)),diff:num(d.diff,5),party:num(d.party,20),camp:num(d.camp,4294967295)};
+  got.skipped=skipped;return got}
+// merge only adds; replace also removes, and takes the file's filters
+function changes(got,replace){const c={};
+  for(const k of['done','seen']){const now=new Set(ticked(store[k])),next=new Set(got[k]);
+    c[k]={add:got[k].filter(i=>!now.has(i)),cut:replace?[...now].filter(i=>!next.has(i)&&(k==='done'?JOBS.has(i):Object.hasOwn(by,i))):[]}}
+  if(replace){if(got.diff!==null&&got.diff!==diff)c.diff=[diff,got.diff];
+    }
+  return c}
+const count=(n,one,many=one+'s')=>n+' '+(n===1?one:many),stories=n=>count(n,'finished story','finished stories');
+const both=(a,b)=>[a&&stories(a),b&&count(b,'visited place')].filter(Boolean).join(' and ');
+function say(c){const p=[],add=both(c.done.add.length,c.seen.add.length),cut=both(c.done.cut.length,c.seen.cut.length);
+  if(add)p.push('adds '+add);if(cut)p.push('removes '+cut);
+  if(c.diff)p.push('sets the difficulty filter to '+(RANK[c.diff[1]]||'Any difficulty'));
+  
+  return p.join(', ')}
+const storyName=id=>{for(const o of S)for(const a of o.s){if(a.i===id)return a.t||o.n;const n=(a.leads||[]).findIndex((l,i)=>a.i+'.'+(i+1)===id);if(n>=0)return a.leads[n]}return''};
+// back: undo, which reverses only what the load changed, so later ticks stay
+function apply(c,back){
+  for(const k of['done','seen']){for(const i of c[k][back?'cut':'add'])store[k][i]=k==='done'?1:true;for(const i of c[k][back?'add':'cut'])delete store[k][i]}
+  const to=back?0:1;
+  if(c.diff){diff=c.diff[to];store.diff=diff;$('lv').value=diff||''}
+  
+  save();clr();$('clr').hidden=true;paint()}
+function preview(){if(!incoming)return told?`<p>${told}</p>`+(loaded?'<p><button class="act" id="undo">Undo</button></p>':''):'';
+  const m=changes(incoming,false),r=changes(incoming,true),ms=say(m),rs=say(r),gone=r.done.cut;
+  return`<p><b>It holds ${stories(incoming.done.length)} and ${count(incoming.seen.length,'visited place')}.</b></p>`+
+    (incoming.skipped?`<p>${count(incoming.skipped,'entry','entries')} this map doesn’t know will be skipped.</p>`:'')+
+    `<p><b>Merge</b> ${ms?ms+'. Nothing is removed.':'changes nothing: you already have all of it.'}</p><p><b>Replace</b> ${rs?rs+'.':'changes nothing: it matches what is here.'}</p>`+
+    (gone.length?`<p>Replace would untick: ${gone.slice(0,5).map(i=>esc(storyName(i))).join('; ')}${gone.length>5?'; and '+(gone.length-5)+' more':''}.</p>`:'')+
+    `<div class="btns"><button class="act" id="merge"${ms?'':' disabled'}>Merge</button><button class="act" id="replace"${rs?'':' disabled'}>Replace</button><button class="act" id="cancel">Cancel</button></div>`}
+function note(){const n=$('note');n.innerHTML=preview();
+  const done=(replace)=>{const c=changes(incoming,replace),t=say(c);apply(c);loaded=c;told=(replace?'Replaced':'Merged')+'. This '+t+'.';incoming=null;showProgress(true);$('note').scrollIntoView({block:'nearest'})};
+  if($('merge')){$('merge').onclick=()=>done(false);$('replace').onclick=()=>done(true);$('cancel').onclick=()=>{incoming=null;told='Nothing was changed.';loaded=null;note()}}
+  if($('undo'))$('undo').onclick=()=>{apply(loaded,true);loaded=null;told='Undone.';showProgress(true);$('note').scrollIntoView({block:'nearest'})}}
+function read(text){loaded=null;told='';incoming=null;try{incoming=unpack(text)}catch(e){told=typeof e==='string'?e:'That could not be read.'}note();$('note').scrollIntoView({block:'nearest'});$('note').focus({preventScroll:true})}
+function showProgress(keep){mode='progress';sel=null;const t=$('body').scrollTop,typed=keep&&$('code')?$('code').value:'';
+  open('Progress',`<button class="act" id="back">← Places</button><p class="meta">${stories(ticked(store.done).filter(k=>JOBS.has(k)).length)} and ${count(ticked(store.seen).filter(k=>Object.hasOwn(by,k)).length,'visited place')}, saved in this browser only.</p><p>Save it to move to another device, or to share what’s finished between a GM and players. The file lists what is finished and visited, with your filters. It holds no names or story text.</p><h3>Save</h3><div class="btns"><button class="act" id="out">Save to a file</button><button class="act" id="copy">Copy as text</button></div><h3>Load</h3><div class="btns"><button class="act" id="pickFile">Choose a file</button><input type="file" id="file" accept=".json,application/json" hidden></div><label for="code">Or paste the copied text here</label><textarea id="code" spellcheck="false" autocomplete="off"></textarea><button class="act" id="paste">Load pasted text</button><p id="status" role="status"></p><div id="note" tabindex="-1" aria-live="polite"></div>`);
+  $('code').value=typed;if(keep)$('body').scrollTop=t;
+  $('back').onclick=()=>{showList();$('ttl').focus({preventScroll:true})};
+  $('out').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='gathered-realms-progress-'+new Date().toLocaleDateString('en-CA')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);$('status').textContent='Saved to your downloads.'};
+  $('copy').onclick=()=>{const text=pack(),byHand=()=>{$('code').value=text;$('code').select();$('status').textContent='Copying was blocked. The text is selected below: copy it yourself.'};
+    navigator.clipboard?navigator.clipboard.writeText(text).then(()=>$('status').textContent='Copied.',byHand):byHand()};
+  $('pickFile').onclick=()=>$('file').click();
+  $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let text;try{text=f.size>LIMIT?' '.repeat(LIMIT+1):await f.text()}catch(x){text=''}if(mode==='progress')read(text)};
+  $('paste').onclick=()=>read($('code').value.trim());
+  note();paint()}
 function focusOn(a,zoom){const up=!wide()&&!$('panel').hidden?VH*.29:0,rt=wide()&&!$('panel').hidden?210:0,s=zoom?Math.max(view.s,zoom):view.s,to={s,x:wx(a.c,a.r)+rt/s,y:wy(a.r)+up/s},f={...view},t0=performance.now();
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(view,to);clamp();return paint()}
   cancelAnimationFrame(focusOn.f);const step=n=>{const k=Math.min(1,(n-t0)/380),e=1-(1-k)**3;for(const i in to)view[i]=f[i]+(to[i]-f[i])*e;draw();if(k<1)focusOn.f=requestAnimationFrame(step)};focusOn.f=requestAnimationFrame(step)}
@@ -359,12 +426,13 @@ cv.onkeydown=e=>{const a=sel||{c:36,r:54},d={ArrowLeft:[-1,0],ArrowRight:[1,0],A
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('panel').hidden)shut()});
 $('zin').onclick=()=>zoomAt(1.4,VW/2,VH/2);$('zout').onclick=()=>zoomAt(1/1.4,VW/2,VH/2);
 $('x').onclick=shut;$('clr').onclick=()=>{flt={q:'',bk:''};setPath(null);$('clr').hidden=true;paint()};$('listBtn').onclick=()=>mode==='list'?shut():showList();
-const again=()=>{const o=sel&&at[sel.c+','+sel.r],t=$('body').scrollTop;if(mode==='site'&&o)showSite(o);else if(mode==='list')showList();else return paint();$('body').scrollTop=t;paint()};
+const again=()=>{const o=sel&&at[sel.c+','+sel.r],t=$('body').scrollTop;if(mode==='site'&&o)showSite(o);else if(mode==='list')showList();else if(mode==='progress')showProgress(true);else return paint();$('body').scrollTop=t;paint()};
 $('lv').innerHTML='<option value="">Any difficulty</option>'+RANK.slice(1).map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');$('lv').value=diff||'';
 const views=()=>{if(M.players)return;$('vw').value=gm?'1':'';$('vw').classList.toggle('on',gm);$('pl').hidden=$('cpBtn').hidden=!gm;$('cpBtn').setAttribute('aria-pressed',!!path)};
 if(!M.players){$('pl').innerHTML='<option value="">Any level</option>'+Array.from({length:20},(_,i)=>`<option value="${i+1}">Level ${i+1}</option>`).join('');$('pl').value=party||'';
   $('pl').onchange=e=>{party=+e.target.value;store.party=party;save();again()};
-  $('vw').onchange=e=>{gm=!!e.target.value;if(!gm){flt.bk='';setPath(null);if(mode==='camp'||mode==='camps')shut();else if(!mode)clr()}save();views();again()};
+  $('vw').onchange=e=>{gm=!!e.target.value;incoming=loaded=null;told='';// a load summary written for one view must not show in the other
+    if(!gm){flt.bk='';setPath(null);if(mode==='camp'||mode==='camps')shut();else if(!mode)clr()}save();views();again()};
   }
 $('lv').onchange=e=>{diff=+e.target.value;store.diff=diff;save();again()};
 $('body').addEventListener('click',e=>{const k=e.target.closest('[data-q]');if(k){const q=k.dataset.q,c=k.className;if(isDone(q))delete store.done[q];else store.done[q]=1;save();again();document.querySelector(`#body [data-q="${q}"].${c}`)?.focus({preventScroll:true});return}

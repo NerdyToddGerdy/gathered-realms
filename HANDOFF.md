@@ -68,6 +68,12 @@ Generated pages: **never edit `index.html`, `gm.html` or `players.html` by hand.
 - A story counts as a job if it has `d`. `build.py` sets `d` on every story that has `gm` text.
 - Progress is in `localStorage` under `gathered-realms`: `done`, `seen`, `party`, `diff`, `camp` (the campaign path showing). Both pages share it in the same browser.
 
+### Moving progress
+
+The file and the copied text are the same JSON: `{"app":"gathered-realms","v":1,"done":[...],"seen":[...],"diff":0}`. In GM view it also has `party` and `camp`. A GM may hand it to players, so **it must never hold names or story text**; `camp` is a number made from the campaign's id (`campNo`), not the id or title.
+
+Loading treats it as untrusted: at most 200,000 characters, only place and story ids this map has, renamed stories carried over (`RENAMED`). Merge only adds finished stories and visited places. Replace also removes, and takes the file's difficulty (and, in GM view, party level and campaign path). Undo reverses just what the load changed, so later ticks stay. It is forgotten when the page is closed, another file is loaded, the view is switched or the Places list is reopened.
+
 ## Decisions and why
 
 Unless marked "Todd", Claude made these while building. They can be changed.
@@ -102,6 +108,7 @@ Unless marked "Todd", Claude made these while building. They can be changed.
 - 476 places, 192 of them settlements, holding 558 stories.
 - 510 things to finish: 360 adventures and 150 town troubles.
 - Pan, zoom, small world map, search, book filter, place list, deep links such as `#halfstead`, keyboard control, light and dark themes.
+- Save and load progress (file or copied text), with merge, replace and undo.
 - Job boards, crossed-out stories (on boards, story pages, lists and map labels), difficulty, party level, GM and player views.
 - nerdygerdy.net listing.
 
@@ -111,12 +118,10 @@ Last checked at 360, 390 and 1280 px wide: no page errors, every place opens in 
 
 Nothing is committed to, and no questions are waiting for Todd.
 
-Possible next steps that he has not asked for: export and import of progress, so it can move between devices.
-
 ## Known problems and limits
 
 - **Secrets are not truly private.** The front page is clean, but `gm.html` and the public repo both contain the GM text.
-- **Progress stays in one browser.** It doesn't sync between devices or between GM and players.
+- **Progress doesn't sync.** It moves between devices, or between GM and players, only by saving and loading it.
 - **Changing a place ID, book code or page number resets saved progress for that story.** So does reordering a town's leads.
 - **Adding or moving places can shift others,** because placement and terrain are generated together. Check the build output and look at the map afterwards.
 - **Many ratings are estimates.** All 150 town troubles and about 60 adventures have no set level in the books, so they were judged from short summaries.
