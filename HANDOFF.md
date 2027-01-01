@@ -107,6 +107,7 @@ Unless marked "Todd", Claude made these while building. They can be changed.
 - Fourth batch: 40 books from the `DND` folder in Todd's Google Drive that weren't on the map: Warlock Lairs 41 to 60, seven issues of Kobold Quarterly with a complete adventure in them (13, 14, 16, 17, 18, 20 and 23), four D&D Adventure Club files, Book of Beginnings and eight single adventures. Left out because they hold no complete adventure: the other sixteen Kobold Quarterlies, Endless Encounters (random dungeon tables), Playing One-on-One, NoteQuest, the single-sheet templates, and books of monsters, characters, treasure and tables.
 - 476 places, 192 of them settlements, holding 558 stories.
 - 510 things to finish: 360 adventures and 150 town troubles.
+- Names never overlap each other, a marker or a control. Cities are named first, then (zoomed out) regions, then towns and other places; the rest appear as you zoom in.
 - Pan, zoom, small world map, search, book filter, place list, deep links such as `#halfstead`, keyboard control, light and dark themes.
 - Save and load progress (file or copied text), with merge, replace and undo.
 - Job boards, crossed-out stories (on boards, story pages, lists and map labels), difficulty, party level, GM and player views.
@@ -128,7 +129,6 @@ Nothing is committed to, and no questions are waiting for Todd.
 - **Few high-level adventures.** Past about level 12, most matches are "any level" stories.
 - **Coverage is the main plots,** not every room or stat block. Several Northlands towns are only names on the book's map, so their text describes the region.
 - **Some names are invented,** mainly for Out of the Box encounters and numbered King's Road sites. Out of the Box entries give the original title in the source line.
-- **Some region names overlap city labels** when zoomed out on a large screen (seen at Farrador/Macandire and Blighted Lands/Onist).
 - **Fonts load from Google Fonts.** Offline, the page falls back to system fonts.
 - **Testing is one browser check,** `check_views.py`, run by hand. It needs Playwright. Nothing runs automatically on a push.
 - **The PDFs are not in the repo.** Checking or adding story text needs Todd's own copies. Keep them out, since the repo is public.
