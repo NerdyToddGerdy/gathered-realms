@@ -719,6 +719,8 @@ for name, d in (('gm.html', M), ('index.html', P)):
         out = out.replace('</title>', '</title>\n' + PUBLIC, 1)
     else:
         out = out.replace('with short adventure summaries and no GM secrets', 'with adventure summaries and GM spoilers')
+        # the full map has spoilers, so ask search engines to leave it out
+        out = out.replace('</title>', '</title>\n<meta name="robots" content="noindex">', 1)
     (here.parent/name).write_text(out, encoding='utf-8')
 
 # the players' map used to live here, so send old links to the front page
