@@ -704,12 +704,21 @@ for s in P['sites']:
 from pathlib import Path
 here = Path(__file__).resolve().parent
 page = (here/'page.html').read_text(encoding='utf-8')
+HOME = 'https://nerdytoddgerdy.github.io/gathered-realms/'
+PUBLIC = f'''<link rel="canonical" href="{HOME}">
+<meta property="og:url" content="{HOME}">
+<meta property="og:site_name" content="Nerdy Gerdy Games">
+<script type="application/ld+json">{json.dumps({'@context': 'https://schema.org', '@type': 'WebApplication', 'name': 'The Gathered Realms', 'url': HOME, 'description': 'A fantasy map of published adventures, with 476 places and no GM secrets.', 'applicationCategory': 'UtilitiesApplication'})}</script>'''
 for name, d in (('gm.html', M), ('index.html', P)):
     data = json.dumps(d, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     out = page.replace('/*DATA*/', data, 1)
     if name == 'index.html':
         out = re.sub(r'<!--gm-->.*?<!--/gm-->', '', out, flags=re.S)
         out = re.sub(r'/\*gm\*/.*?/\*/gm\*/', '', out, flags=re.S)
+        # only the players' map is meant to be found by a search
+        out = out.replace('</title>', '</title>\n' + PUBLIC, 1)
+    else:
+        out = out.replace('no GM secrets', 'the GM view, with spoilers')
     (here.parent/name).write_text(out, encoding='utf-8')
 
 # the players' map used to live here, so send old links to the front page
@@ -717,6 +726,7 @@ for name, d in (('gm.html', M), ('index.html', P)):
 <html lang="en">
 <meta charset="utf-8">
 <title>The Gathered Realms</title>
+<link rel="canonical" href="https://nerdytoddgerdy.github.io/gathered-realms/">
 <script>location.replace('./' + location.hash)</script>
 <noscript><meta http-equiv="refresh" content="0;url=./"></noscript>
 <p><a href="./">The Gathered Realms</a></p>
