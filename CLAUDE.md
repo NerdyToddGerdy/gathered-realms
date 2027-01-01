@@ -13,7 +13,7 @@ python3 src/build.py      # regenerate the HTML pages (~10s, standard library on
 python3 check_views.py .  # browser check of every place in both views (needs Playwright + Chromium)
 ```
 
-There is no unit test suite, linter, package manager or CI. After a change, rebuild and confirm the last output line still shows `min any 2 min settlement 4`. Then run `check_views.py`: there should be no `ERR` lines, every `bad` count should be 0, and `ov` should equal the window width. It also prints a folder of screenshots to look at.
+There is no unit test suite, linter, package manager or CI. After a change, rebuild and confirm the last output line still shows `min any 2 min settlement 4`. Then run `check_views.py`: there should be no `ERR` lines, every `bad` count should be 0 (including map names that overlap each other, a control or the window edge), and `ov` should equal the window width. It also prints a folder of screenshots to look at.
 
 `index.html`, `gm.html` and `players.html` (a redirect from the players' map's old address) are generated but committed, because GitHub Pages serves the root of `main` directly. Never edit them by hand; edit `src/`, rebuild, and commit the output with the source. Pushing to `main` publishes the live site. The build is deterministic, so rebuilding unchanged source should produce no diff.
 
